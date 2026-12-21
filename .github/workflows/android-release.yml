@@ -61,6 +61,11 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: npx tauri android init
 
+      # Correctif anti-double-instance / anti-double-icône :
+      # retire LEANBACK_LAUNCHER + force launchMode=singleTask (voir tools/patch-manifest.py)
+      - name: Patch AndroidManifest (anti doublon)
+        run: python3 tools/patch-manifest.py
+
       - name: Inject VolumePlugin Kotlin
         run: |
           mkdir -p src-tauri/gen/android/app/src/main/java/com/cypherdev/spotblockad

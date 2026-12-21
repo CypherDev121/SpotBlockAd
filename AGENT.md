@@ -58,3 +58,10 @@ La gestion des insets système est assurée par `env(safe-area-inset-bottom)` / 
 - **Playlists en erreur** : le message exact de l'erreur API s'affiche dans la carte d'erreur — lire ce texte avant tout diagnostic.
 - **Chevauchement barre inférieure** : vérifier `env(safe-area-inset-bottom)` dans `.bottom-nav` et le padding-bottom des `.tab-page` (`nav-h + mini-h + 34px`).
 - **Compteurs désynchronisés** : la source unique de vérité est l'état Rust (`total_blocked`/`session_blocked`) propagé par `player-state` — ne jamais compter côté JS.
+
+## Anti-doublon APK (v1.3.0)
+
+- `tools/patch-manifest.py` patché en CI après `tauri android init` :
+  - retire `LEANBACK_LAUNCHER` (double icône sur certains launchers indexant la catégorie TV)
+  - force `android:launchMode="singleTask"` sur `MainActivity` (le retour OAuth rouvre l'instance existante au lieu d'une 2e copie)
+- Package stable `com.cypherdev.spotblockad` + même keystore = les mises à jour remplacent toujours l'ancienne version, jamais de seconde app.

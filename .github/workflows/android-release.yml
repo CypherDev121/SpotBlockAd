@@ -109,6 +109,14 @@ jobs:
           cp /tmp/SpotBlockAd.apk dist/SpotBlockAd.apk
           ls -la dist/
 
+      - name: Scan VirusTotal (70+ antivirus)
+        id: vtscan
+        continue-on-error: true
+        env:
+          VT_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          python tools/virustotal-scan.py dist/SpotBlockAd.apk "$VT_API_KEY" | tee vt-report.txt || true
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -118,7 +126,9 @@ jobs:
       - name: Publier la release GitHub
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/SpotBlockAd.apk
+          files: |
+            dist/SpotBlockAd.apk
+            vt-report.txt
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
           name: SpotBlockAd ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
           body: |
@@ -141,6 +151,7 @@ jobs:
             - OAuth 2.0 PKCE — aucun secret dans l'APK
             - CSP stricte, rendu anti-XSS, TLS rustls
             - Build reproductible en CI publique (voir l'onglet Actions)
+            - **Scanné par VirusTotal (70+ antivirus) — voir `vt-report.txt` ci-joint**
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

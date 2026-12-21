@@ -26,11 +26,14 @@ Interface **Modern Glass** (glassmorphism) inspirée de Spotify, connexion sécu
 - Validation stricte des URLs d'images (regex HTTPS CDN Spotify) et limitation de la taille des chaînes
 - TLS via rustls, scopes Spotify minimaux (`user-read-currently-playing`, `user-read-playback-state`)
 
-## Configuration requise
+## Configuration requise (2 minutes, gratuit)
 
-1. Créez une app sur le [Dashboard Spotify Developers](https://developer.spotify.com/dashboard)
+1. Créez une app sur le [Dashboard Spotify Developers](https://developer.spotify.com/dashboard) — cochez **Web API**
 2. Ajoutez le redirect URI : `spotblockad://auth`
-3. Copiez le **Client ID** dans `src-tauri/src/spotify.rs` (constante `CLIENT_ID`)
+3. Copiez le **Client ID** (32 caractères)
+4. **Collez-le directement dans l'app SpotBlockAd** sur la page de connexion — il est enregistré localement sur votre appareil, rien à recompiler
+
+> Le Client ID n'est pas un secret : c'est un identifiant public d'application (flux PKCE sans client secret).
 
 ## Build de l'APK
 

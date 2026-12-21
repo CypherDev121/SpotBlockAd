@@ -1,6 +1,6 @@
 [package]
 name = "spotblockad"
-version = "1.3.2"
+version = "1.3.3"
 description = "SpotBlockAd - Spotify ad muter by CypherDev"
 authors = ["CypherDev"]
 license = "MIT"

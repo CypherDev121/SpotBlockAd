@@ -543,3 +543,22 @@ h1 { font-size: 26px; letter-spacing: -0.5px; }
 }
 .dns-alt code { color: var(--accent); font-size: 12px; }
 .dns-alt span { font-size: 11px; color: var(--text-2); }
+
+/* ---------- Badge BETA (v1.3.3) ---------- */
+.beta-badge {
+  display: inline-block; vertical-align: middle;
+  background: rgba(233, 164, 20, 0.15); color: #E9A414;
+  border: 1px solid rgba(233, 164, 20, 0.4);
+  font-size: 9px; font-weight: 800; letter-spacing: 0.8px;
+  padding: 2px 7px; border-radius: 6px;
+  transform: translateY(-1px);
+}
+.beta-warning {
+  font-size: 12px; line-height: 1.55;
+  color: #E9A414;
+  background: rgba(233, 164, 20, 0.08);
+  border: 1px solid rgba(233, 164, 20, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+.beta-inline { color: #E9A414 !important; }

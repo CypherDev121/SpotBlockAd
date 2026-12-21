@@ -1,12 +1,16 @@
 # SpotBlockAd
 
-**By CypherDev — v1.3.0**
+**By CypherDev — v1.3.3**  
+**⚠️ Version BETA — projet en cours de développement**
 
 [![Release](https://img.shields.io/github/v/release/CypherDev121/SpotBlockAd?display_name=tag&label=version&color=1db954)](https://github.com/CypherDev121/SpotBlockAd/releases)
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F73%20sain-success)](https://github.com/CypherDev121/SpotBlockAd/wiki/S%C3%A9curit%C3%A9)
 [![License](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 [![CI](https://github.com/CypherDev121/SpotBlockAd/actions/workflows/android-release.yml/badge.svg)](https://github.com/CypherDev121/SpotBlockAd/actions)
 [![Wiki](https://img.shields.io/badge/documentation-wiki-orange)](https://github.com/CypherDev121/SpotBlockAd/wiki)
+
+> [!WARNING]
+> **Projet en cours de développement actif (BETA).** Des bugs peuvent survenir — signalez-les dans les [Issues](https://github.com/CypherDev121/SpotBlockAd/issues). L'interface et les fonctionnalités évoluent rapidement d'une version à l'autre.
 
 Application Android open source écrite en **Rust** (Tauri 2) qui détecte automatiquement les publicités Spotify et **coupe le son pendant leur diffusion**, puis restaure votre volume exact dès que la musique reprend.
 

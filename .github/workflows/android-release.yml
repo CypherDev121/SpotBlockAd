@@ -1,0 +1,111 @@
+name: Build Android APK & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version de release (ex: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+env:
+  JAVA_VERSION: '17'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Generate Android scaffold
+        run: npx tauri android init
+
+      - name: Inject VolumePlugin Kotlin
+        run: |
+          mkdir -p src-tauri/gen/android/app/src/main/java/com/cypherdev/spotblockad
+          cp android-plugin/VolumePlugin.kt src-tauri/gen/android/app/src/main/java/com/cypherdev/spotblockad/VolumePlugin.kt
+
+      - name: Build APK (arm64, debug-signé)
+        env:
+          NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: npx tauri android build --apk --debug --target aarch64
+
+      - name: Préparer l'artifact
+        run: |
+          VERSION="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          fi
+          mkdir -p dist
+          cp src-tauri/gen/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk "dist/SpotBlockAd-${VERSION}-arm64.apk"
+          ls -la dist/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpotBlockAd-apk
+          path: dist/*.apk
+
+      - name: Publier la release GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          name: SpotBlockAd ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+          body: |
+            ## SpotBlockAd — By CypherDev
+
+            Application Android en Rust (Tauri 2) : détection automatique des publicités Spotify et mute intelligent du volume.
+
+            ### Installation
+            1. Téléchargez le fichier `.apk` ci-dessous
+            2. Autorisez l'installation depuis des sources inconnues sur votre téléphone
+            3. Installez et ouvrez SpotBlockAd
+            4. Connectez votre compte Spotify (OAuth sécurisé)
+
+            ### Sécurité
+            - OAuth 2.0 PKCE — aucun secret dans l'APK
+            - CSP stricte, rendu anti-XSS
+            - TLS rustls
+          generateReleaseNotes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

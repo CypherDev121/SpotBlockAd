@@ -6,3 +6,4 @@ src-tauri/gen/android/build/
 *.keystore
 local.properties
 .DS_Store
+src-tauri/gen/

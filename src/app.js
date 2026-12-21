@@ -88,10 +88,11 @@ async function main() {
   $("btn-login").addEventListener("click", async () => {
     try {
       const url = await invoke("begin_auth");
-      // Ouverture dans le navigateur système via le plugin opener Tauri.
-      if (tauri.opener && tauri.opener.openUrl) {
-        await tauri.opener.openUrl(url);
-      } else {
+      // Ouverture dans le navigateur système via le plugin opener Tauri
+      // (canal IPC natif, pas de dépendance npm côté frontend).
+      try {
+        await invoke("plugin:opener|open_url", { url });
+      } catch (err) {
         window.open(url, "_blank");
       }
     } catch (e) { console.error(e); alert(String(e)); }

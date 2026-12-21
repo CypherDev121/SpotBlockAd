@@ -15,7 +15,7 @@
     <div class="hero glass">
       <div class="logo-big">S</div>
       <h1>SpotBlockAd</h1>
-      <p class="subtitle">by CypherDev &middot; v1.2.0</p>
+      <p class="subtitle">by CypherDev &middot; v1.3.0</p>
       <p class="muted">Votre musique Spotify, sans interruption publicitaire. Les pubs sont détectées et le son est coupé automatiquement.</p>
       <div id="clientid-box" class="clientid-box">
         <p class="muted small">Pour lier votre compte, collez votre <strong>Client ID</strong> Spotify :</p>
@@ -29,47 +29,140 @@
     <footer class="foot muted">Open source &middot; MIT &middot; CypherDev121/SpotBlockAd</footer>
   </main>
 
-  <!-- ============ ÉCRAN PRINCIPAL (bibliothèque) ============ -->
+  <!-- ============ ÉCRAN PRINCIPAL ============ -->
   <main id="view-main" class="screen hidden">
-    <header class="topbar glass">
+
+    <header class="topbar">
       <div class="logo">S</div>
       <div class="topbar-titles">
         <strong>SpotBlockAd</strong>
         <span id="lib-status" class="muted small">Votre bibliothèque</span>
       </div>
-      <div id="status-dot" class="status-dot off"></div>
-      <button id="btn-logout" class="icon-btn" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M17.7 6.3a8 8 0 1 1-11.4 0"/></svg></button>
+      <span id="status-pill" class="status-pill off"><span class="sp-dot"></span><span id="status-pill-text">Inactif</span></span>
+      <button id="btn-power" class="icon-btn" title="Activer / couper la protection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M17.7 6.3a8 8 0 1 1-11.4 0"/></svg></button>
     </header>
-
-    <div class="search-bar glass">
-      <svg viewBox="0 0 24 24" class="search-icon"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
-      <input id="search-input" type="search" placeholder="Que voulez-vous faire jouer ?" autocomplete="off" spellcheck="false" />
-      <button id="search-clear" class="search-clear hidden">&#10005;</button>
-    </div>
 
     <div id="ad-banner" class="ad-banner hidden">
       <span class="ad-badge-inline">PUB</span>
       Publicité en cours — son coupé automatiquement
     </div>
 
-    <div class="blocker-row glass">
-      <div>
-        <strong>Blocage des pubs</strong>
-        <span class="muted small" id="stats-line">0 pubs bloquées</span>
+    <!-- ===== Onglet ACCUEIL ===== -->
+    <section id="tab-accueil" class="tab-page">
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <div>
+            <strong class="hero-title">Blocage des pubs</strong>
+            <span class="muted small" id="stats-line">0 pubs bloquées &middot; 0 cette session</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-blocker" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="waveform" class="waveform off" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="pills-row">
+          <span id="pill-protect" class="pill pill-off"><span class="pill-dot"></span>Protection en temps réel</span>
+          <span id="pill-filters" class="pill pill-on"><span class="pill-dot"></span>Filtres à jour</span>
+        </div>
       </div>
-      <label class="switch">
-        <input type="checkbox" id="toggle-blocker" checked />
-        <span class="slider"></span>
-      </label>
-    </div>
 
-    <div id="search-results" class="hidden"></div>
+      <div class="chips-row">
+        <button class="chip" data-sheet="stats"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg>Statistiques</button>
+        <button class="chip" data-sheet="filtres"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18v2.2l-7 7V20l-4-2v-3.8l-7-7V5z"/></svg>Filtres</button>
+        <button class="chip" data-sheet="historique"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 3a9 9 0 1 0 8.9 10.3l-2-.3A7 7 0 1 1 13 5v3l5-4-5-4v3zM12 8v5l4 2-.8 1.3L10 14V8h2z"/></svg>Historique</button>
+        <button class="chip" data-sheet="eco"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M17 3C8 3 4 8 4 14c0 2 .6 3.8 1.6 5.2L7.3 17A6.3 6.3 0 0 1 6 14c0-4.8 3.2-8.4 9-9-3.6 1.6-6 5-6 9 0 1 .2 2 .6 2.8l7.9-7.9L19 10.3C18 17.5 14.5 21 9 21l-1.6-.2 2.1 2.2H9c7 0 12-5.5 12-14V3h-4z"/></svg>Mode Éco</button>
+        <button class="chip" data-sheet="regles"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v3H4V4zm0 5.5h16v3H4v-3zm0 5.5h10v3H4v-3z"/></svg>Règles</button>
+      </div>
 
-    <h2 class="section-title">Playlists</h2>
-    <div id="playlist-list" class="playlist-list"></div>
+      <h2 class="section-title">Écoutés récemment</h2>
+      <div id="home-recent" class="home-recent">
+        <p class="empty-msg muted">Lancez une playlist ou recherchez un titre dans l'onglet Playlists.</p>
+      </div>
+    </section>
 
-    <!-- Mini lecteur -->
-    <div id="mini-player" class="mini-player glass hidden">
+    <!-- ===== Onglet BLOQUEUR ===== -->
+    <section id="tab-bloqueur" class="tab-page hidden">
+      <div class="stats-grid">
+        <div class="stat-card"><span id="stat-total" class="stat-big">0</span><span class="stat-label">Pubs bloquées</span></div>
+        <div class="stat-card"><span id="stat-session" class="stat-big">0</span><span class="stat-label">Cette session</span></div>
+        <div class="stat-card"><span id="stat-audio" class="stat-big">&mdash;</span><span class="stat-label">Audio</span></div>
+      </div>
+
+      <div class="outlined-card">
+        <div class="oc-row">
+          <div>
+            <strong>Mode Éco</strong>
+            <span class="muted small">Réduit la fréquence de détection pour économiser la batterie</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="toggle-eco" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <h2 class="section-title">Historique de blocage</h2>
+      <div id="history-list" class="outlined-card">
+        <p class="empty-msg muted">Aucune pub bloquée pour le moment. L'historique de la session apparaîtra ici.</p>
+      </div>
+    </section>
+
+    <!-- ===== Onglet PLAYLISTS ===== -->
+    <section id="tab-playlists" class="tab-page hidden">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" class="search-icon"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+        <input id="search-input" type="search" placeholder="Que voulez-vous faire jouer ?" autocomplete="off" spellcheck="false" />
+        <button id="search-clear" class="search-clear hidden">&#10005;</button>
+      </div>
+
+      <div id="search-results" class="hidden"></div>
+
+      <h2 class="section-title">Playlists</h2>
+      <div id="playlist-list" class="playlist-grid"></div>
+    </section>
+
+    <!-- ===== Onglet RÉGLAGES ===== -->
+    <section id="tab-reglages" class="tab-page hidden">
+      <div class="outlined-card">
+        <div class="oc-row">
+          <div class="account-id">
+            <div class="logo small-logo">S</div>
+            <div>
+              <strong>Compte Spotify lié</strong>
+              <span class="muted small">Session OAuth 2.0 PKCE sécurisée</span>
+            </div>
+          </div>
+          <button id="btn-logout" class="btn btn-danger-small">Déconnexion</button>
+        </div>
+      </div>
+
+      <div class="outlined-card">
+        <div class="oc-row">
+          <div>
+            <strong>Blocage des pubs</strong>
+            <span class="muted small">Détection et sourdine automatique</span>
+          </div>
+          <label class="switch small">
+            <input type="checkbox" id="toggle-blocker-2" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="outlined-card info-card">
+        <strong>SpotBlockAd</strong>
+        <span class="muted small">v1.3.0 &middot; by CypherDev &middot; Open source MIT</span>
+        <span class="muted small">Rust / Tauri 2 &middot; VirusTotal 0/73</span>
+      </div>
+    </section>
+
+    <!-- ===== Mini-lecteur flottant ===== -->
+    <div id="mini-player" class="mini-player hidden">
       <img id="mini-art" class="mini-art hidden" alt="" />
       <div id="mini-art-ph" class="mini-art placeholder">&#9835;</div>
       <div class="mini-info">
@@ -77,18 +170,50 @@
         <span id="mini-artist" class="mini-artist muted">&mdash;</span>
         <div class="mini-progress"><div id="mini-progress-fill" class="mini-progress-fill"></div></div>
       </div>
+      <span id="mini-block-pill" class="mini-block-pill hidden">MUTE</span>
+      <button id="btn-next-mini" class="ctrl-btn small-ctrl"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 6l8.5 6L6 18zM16 6h2v12h-2z"/></svg></button>
       <button id="btn-playpause" class="ctrl-btn big"><span class="ic-play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><span class="ic-pause hidden"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></span></button>
+    </div>
+
+    <!-- ===== Barre de navigation inférieure ===== -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="accueil">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3l9-8z"/></svg>
+        <span>Accueil</span>
+      </button>
+      <button class="nav-item" data-tab="bloqueur">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm-1.5 13.5l6-6-1.4-1.4-4.6 4.6-2.1-2.1-1.4 1.4 3.5 3.5z"/></svg>
+        <span>Bloqueur</span>
+      </button>
+      <button class="nav-item" data-tab="playlists">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.2a3 3 0 1 0 2 2.8V6h-2z"/></svg>
+        <span>Playlists</span>
+      </button>
+      <button class="nav-item" data-tab="reglages">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-1.7-1L15 3.5h-4l-.3 2.5a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.4L4.6 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/></svg>
+        <span>Réglages</span>
+      </button>
+    </nav>
+
+    <!-- ===== Feuilles modales (chips) ===== -->
+    <div id="sheet-overlay" class="sheet-overlay hidden">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <h3 id="sheet-title">&mdash;</h3>
+        <div id="sheet-body" class="sheet-body"></div>
+        <button id="sheet-close" class="btn btn-small">Fermer</button>
+      </div>
     </div>
   </main>
 
   <!-- ============ LECTEUR PLEIN ÉCRAN ============ -->
   <div id="full-player" class="full-player hidden">
-    <div class="fp-inner glass">
+    <div class="fp-inner">
       <button id="fp-close" class="icon-btn fp-close"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15l-6-6h12z"/></svg></button>
       <div class="fp-art-wrap">
         <img id="fp-art" class="fp-art hidden" alt="" />
         <div id="fp-art-ph" class="fp-art placeholder">&#9835;</div>
-        <div id="fp-ad-badge" class="ad-badge hidden">PUB MUTEÉE</div>
+        <div id="fp-ad-badge" class="ad-badge hidden">PUB EN SOURDINE</div>
       </div>
       <h2 id="fp-title">En attente&hellip;</h2>
       <p id="fp-artist" class="muted">&mdash;</p>
@@ -101,11 +226,6 @@
         <button id="btn-prev" class="ctrl-btn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 6l-8.5 6L18 18zM6 6h2v12H6z"/></svg></button>
         <button id="btn-playpause-big" class="ctrl-btn big"><span class="ic-play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><span class="ic-pause hidden"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></span></button>
         <button id="btn-next" class="ctrl-btn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 6l8.5 6L6 18zM16 6h2v12h-2z"/></svg></button>
-      </div>
-      <div class="fp-stats">
-        <div class="stat"><span id="stat-total" class="stat-value">0</span><span class="stat-label">Pubs bloquées</span></div>
-        <div class="stat"><span id="stat-session" class="stat-value">0</span><span class="stat-label">Session</span></div>
-        <div class="stat"><span id="stat-audio" class="stat-value">&mdash;</span><span class="stat-label">Audio</span></div>
       </div>
     </div>
   </div>

@@ -15,7 +15,7 @@
     <div class="hero glass">
       <div class="logo-big">S</div>
       <h1>SpotBlockAd</h1>
-      <p class="subtitle">by CypherDev &middot; v1.1.0</p>
+      <p class="subtitle">by CypherDev &middot; v1.1.1</p>
       <p class="muted">Votre musique Spotify, sans interruption publicitaire. Les pubs sont détectées et le son est coupé automatiquement.</p>
       <div id="clientid-box" class="clientid-box">
         <p class="muted small">Pour lier votre compte, collez votre <strong>Client ID</strong> Spotify :</p>
@@ -38,7 +38,7 @@
         <span id="lib-status" class="muted small">Votre bibliothèque</span>
       </div>
       <div id="status-dot" class="status-dot off"></div>
-      <button id="btn-logout" class="icon-btn" title="Déconnexion">&#9211;</button>
+      <button id="btn-logout" class="icon-btn" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M17.7 6.3a8 8 0 1 1-11.4 0"/></svg></button>
     </header>
 
     <div id="ad-banner" class="ad-banner hidden">
@@ -69,14 +69,14 @@
         <span id="mini-artist" class="mini-artist muted">&mdash;</span>
         <div class="mini-progress"><div id="mini-progress-fill" class="mini-progress-fill"></div></div>
       </div>
-      <button id="btn-playpause" class="ctrl-btn big">&#9654;</button>
+      <button id="btn-playpause" class="ctrl-btn big"><span class="ic-play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><span class="ic-pause hidden"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></span></button>
     </div>
   </main>
 
   <!-- ============ LECTEUR PLEIN ÉCRAN ============ -->
   <div id="full-player" class="full-player hidden">
     <div class="fp-inner glass">
-      <button id="fp-close" class="icon-btn fp-close">&#9660;</button>
+      <button id="fp-close" class="icon-btn fp-close"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 15l-6-6h12z"/></svg></button>
       <div class="fp-art-wrap">
         <img id="fp-art" class="fp-art hidden" alt="" />
         <div id="fp-art-ph" class="fp-art placeholder">&#9835;</div>
@@ -90,9 +90,9 @@
         <span id="fp-duration" class="time">0:00</span>
       </div>
       <div class="fp-controls">
-        <button id="btn-prev" class="ctrl-btn">&#9198;</button>
-        <button id="btn-playpause-big" class="ctrl-btn big">&#9654;</button>
-        <button id="btn-next" class="ctrl-btn">&#9197;</button>
+        <button id="btn-prev" class="ctrl-btn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18 6l-8.5 6L18 18zM6 6h2v12H6z"/></svg></button>
+        <button id="btn-playpause-big" class="ctrl-btn big"><span class="ic-play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><span class="ic-pause hidden"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></span></button>
+        <button id="btn-next" class="ctrl-btn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 6l8.5 6L6 18zM16 6h2v12h-2z"/></svg></button>
       </div>
       <div class="fp-stats">
         <div class="stat"><span id="stat-total" class="stat-value">0</span><span class="stat-label">Pubs bloquées</span></div>

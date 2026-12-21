@@ -343,3 +343,14 @@ html, body {
   font-size: 10px;
 }
 #link-change-clientid { color: var(--spotify-green-light); text-decoration: none; }
+
+/* ---------- Icônes SVG ---------- */
+.ctrl-btn svg, .icon-btn svg {
+  width: 55%; height: 55%;
+  display: block; margin: auto;
+}
+.ctrl-btn .ic-play, .ctrl-btn .ic-pause {
+  display: contents;
+}
+.ctrl-btn .ic-play.hidden, .ctrl-btn .ic-pause.hidden { display: none; }
+.ctrl-btn.big svg { width: 50%; height: 50%; }

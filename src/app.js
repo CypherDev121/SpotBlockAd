@@ -88,10 +88,16 @@ function updatePlayer(s) {
   setText("stats-line", s.total_blocked + " pubs bloquées dont " + s.session_blocked + " cette session");
   $("toggle-blocker").checked = !!s.blocker_enabled;
 
-  // Boutons lecture/pause
-  const icon = s.is_playing ? "⏸" : "▶";
-  $("btn-playpause").textContent = icon;
-  $("btn-playpause-big").textContent = icon;
+  // Boutons lecture/pause (icônes SVG)
+  for (const btnId of ["btn-playpause", "btn-playpause-big"]) {
+    const btn = $(btnId);
+    const play = btn.querySelector(".ic-play");
+    const pause = btn.querySelector(".ic-pause");
+    if (play && pause) {
+      play.classList.toggle("hidden", !!s.is_playing);
+      pause.classList.toggle("hidden", !s.is_playing);
+    }
+  }
 
   setStatus(isAd ? "ad" : "on");
   updateProgress();
@@ -187,7 +193,8 @@ function buildPlaylistItem(pl) {
 
   const playBtn = document.createElement("button");
   playBtn.className = "pl-play";
-  playBtn.textContent = "▶";
+  // Icône SVG statique (aucune donnée externe -> pas de risque XSS)
+  playBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width:55%;height:55%;display:block;margin:auto"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
   playBtn.title = "Lire cette playlist";
   playBtn.addEventListener("click", async (ev) => {
     ev.stopPropagation();

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "SpotBlockAd",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "identifier": "com.cypherdev.spotblockad",
   "build": {
     "frontendDist": "../src",
@@ -19,7 +19,8 @@
     ],
     "security": {
       "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.scdn.co data:; connect-src 'self' https://api.spotify.com https://accounts.spotify.com ipc: http://ipc.localhost; script-src 'self'"
-    }
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,

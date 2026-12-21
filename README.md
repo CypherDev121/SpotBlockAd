@@ -8,10 +8,12 @@ Interface **Modern Glass** (glassmorphism) inspirée de Spotify, connexion sécu
 
 ## Fonctionnalités
 
+- **Interface type Spotify** adaptée à Android : bibliothèque, playlists, mini-lecteur et lecteur plein écran
+- **Contrôle de lecture** : play/pause, suivant/précédent, lancement de playlists (via Spotify Connect — nécessite Premium pour le contrôle)
 - Détection en temps réel des publicités via l'API Spotify (`/me/player/currently-playing`)
-- Mute / unmute automatique du volume média Android
+- Mute / unmute automatique du volume média Android (restauration exacte du volume)
 - Interface Modern Glass dynamique (blobs animés, verre dépoli, accent vert Spotify)
-- Lecteur "now playing" : pochette d'album, titre, artiste
+- Barre de progression en temps réel, pochette d'album, titre, artiste
 - Statistiques : nombre de pubs bloquées (total + session)
 - Toggle pour activer/désactiver le blocage
 

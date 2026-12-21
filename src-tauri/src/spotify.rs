@@ -21,7 +21,7 @@ pub const NOW_PLAYING_URL: &str = "https://api.spotify.com/v1/me/player/currentl
 /// Le client ID Spotify n'est PAS un secret (app publique PKCE).
 pub const CLIENT_ID: &str = "REMPLACER_PAR_CLIENT_ID_SPOTIFY";
 
-const SCOPES: &str = "user-read-currently-playing user-read-playback-state";
+const SCOPES: &str = "user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read";
 
 pub struct Pkce {
     pub verifier: String,
@@ -125,18 +125,22 @@ pub struct NowPlaying {
     pub album: Option<String>,
     pub image_url: Option<String>,
     pub is_playing: bool,
+    pub progress_ms: Option<u64>,
+    pub duration_ms: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
 struct PlaybackResponse {
     currently_playing_type: Option<String>,
     is_playing: Option<bool>,
+    progress_ms: Option<u64>,
     item: Option<PlaybackItem>,
 }
 
 #[derive(Debug, Deserialize)]
 struct PlaybackItem {
     name: Option<String>,
+    duration_ms: Option<u64>,
     artists: Option<Vec<NamedEntity>>,
     album: Option<AlbumEntity>,
 }
@@ -179,10 +183,12 @@ pub async fn now_playing(client: &reqwest::Client, access_token: &str) -> Result
     let mut np = NowPlaying {
         is_ad,
         is_playing: body.is_playing.unwrap_or(false),
+        progress_ms: body.progress_ms,
         ..Default::default()
     };
     if let Some(item) = body.item {
         np.title = item.name.filter(|s| s.len() <= 500);
+        np.duration_ms = item.duration_ms;
         np.artist = item.artists.and_then(|a| {
             let names: Vec<String> = a
                 .iter()
@@ -202,4 +208,133 @@ pub async fn now_playing(client: &reqwest::Client, access_token: &str) -> Result
         }
     }
     Ok(Some(np))
+}
+
+// ---------------------------------------------------------------------------
+// Playlists et contrôle de lecture (Spotify Connect)
+// ---------------------------------------------------------------------------
+
+const PLAYER_BASE: &str = "https://api.spotify.com/v1/me/player";
+const PLAYLISTS_URL: &str = "https://api.spotify.com/v1/me/playlists?limit=50";
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct Playlist {
+    pub id: String,
+    pub name: String,
+    pub image_url: Option<String>,
+    pub tracks_total: u32,
+    pub uri: String,
+    pub owner: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PlaylistsResponse {
+    items: Option<Vec<PlaylistEntity>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PlaylistEntity {
+    id: Option<String>,
+    name: Option<String>,
+    uri: Option<String>,
+    images: Option<Vec<ImageEntity>>,
+    tracks: Option<TracksInfo>,
+    owner: Option<OwnerInfo>,
+}
+
+#[derive(Debug, Deserialize)]
+struct TracksInfo {
+    total: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+struct OwnerInfo {
+    display_name: Option<String>,
+}
+
+pub async fn get_playlists(client: &reqwest::Client, access_token: &str) -> Result<Vec<Playlist>, String> {
+    let resp = client
+        .get(PLAYLISTS_URL)
+        .bearer_auth(access_token)
+        .send()
+        .await
+        .map_err(|e| format!("network: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("playlists error: HTTP {}", resp.status()));
+    }
+    let body: PlaylistsResponse = resp.json().await.map_err(|e| format!("json: {e}"))?;
+    let mut out = Vec::new();
+    for p in body.items.unwrap_or_default().into_iter().take(50) {
+        let name = p.name.unwrap_or_default();
+        if name.len() > 500 {
+            continue;
+        }
+        out.push(Playlist {
+            id: p.id.unwrap_or_default(),
+            uri: p.uri.unwrap_or_default(),
+            name,
+            tracks_total: p.tracks.and_then(|t| t.total).unwrap_or(0),
+            owner: p.owner.and_then(|o| o.display_name).unwrap_or_default(),
+            image_url: p.images.and_then(|imgs| {
+                imgs.into_iter()
+                    .filter_map(|i| i.url)
+                    .find(|u| u.starts_with("https://") && u.len() <= 512)
+            }),
+        });
+    }
+    Ok(out)
+}
+
+/// Actions simples du lecteur : play, pause, next, previous.
+pub async fn playback_action(client: &reqwest::Client, access_token: &str, action: &str) -> Result<(), String> {
+    let (method, url) = match action {
+        "play" | "pause" => (
+            reqwest::Method::PUT,
+            format!("{}/{}", PLAYER_BASE, action),
+        ),
+        "next" | "previous" => (
+            reqwest::Method::POST,
+            format!("{}/{}", PLAYER_BASE, action),
+        ),
+        _ => return Err("action inconnue".into()),
+    };
+    let resp = client
+        .request(method, &url)
+        .bearer_auth(access_token)
+        .header("Content-Length", "0")
+        .send()
+        .await
+        .map_err(|e| format!("network: {e}"))?;
+    if resp.status().is_success() || resp.status().as_u16() == 204 {
+        Ok(())
+    } else if resp.status().as_u16() == 404 {
+        Err("aucun appareil Spotify actif - ouvrez Spotify sur votre téléphone".into())
+    } else if resp.status().as_u16() == 403 {
+        Err("contrôle de lecture réservé aux comptes Spotify Premium".into())
+    } else {
+        Err(format!("playback error: HTTP {}", resp.status()))
+    }
+}
+
+/// Lance la lecture d'une playlist entière sur l'appareil actif.
+pub async fn play_context(client: &reqwest::Client, access_token: &str, context_uri: &str) -> Result<(), String> {
+    // Validation stricte : seuls les URIs Spotify sont acceptés (anti-injection).
+    if !context_uri.starts_with("spotify:playlist:") || context_uri.len() > 128 {
+        return Err("uri invalide".into());
+    }
+    let body = serde_json::json!({ "context_uri": context_uri });
+    let resp = client
+        .put(format!("{}/play", PLAYER_BASE))
+        .bearer_auth(access_token)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("network: {e}"))?;
+    if resp.status().is_success() || resp.status().as_u16() == 204 {
+        Ok(())
+    } else if resp.status().as_u16() == 404 {
+        Err("aucun appareil Spotify actif - ouvrez Spotify sur votre téléphone".into())
+    } else {
+        Err(format!("play error: HTTP {}", resp.status()))
+    }
 }

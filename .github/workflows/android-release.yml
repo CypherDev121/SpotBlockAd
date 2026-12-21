@@ -11,6 +11,9 @@ on:
         required: true
         default: 'v1.0.0'
 
+permissions:
+  contents: write
+
 env:
   JAVA_VERSION: '17'
 
@@ -138,6 +141,6 @@ jobs:
             - OAuth 2.0 PKCE — aucun secret dans l'APK
             - CSP stricte, rendu anti-XSS, TLS rustls
             - Build reproductible en CI publique (voir l'onglet Actions)
-          generateReleaseNotes: true
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

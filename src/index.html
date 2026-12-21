@@ -9,74 +9,92 @@
 <body>
   <div class="bg-blob blob-green"></div>
   <div class="bg-blob blob-purple"></div>
-  <div class="bg-blob blob-blue"></div>
 
-  <main class="app glass">
-    <header class="brand">
+  <!-- ============ ÉCRAN DE CONNEXION ============ -->
+  <main id="view-login" class="screen">
+    <div class="hero glass">
+      <div class="logo-big">S</div>
+      <h1>SpotBlockAd</h1>
+      <p class="subtitle">by CypherDev &middot; v1.1.0</p>
+      <p class="muted">Votre musique Spotify, sans interruption publicitaire. Les pubs sont détectées et muetées automatiquement.</p>
+      <button id="btn-login" class="btn btn-spotify">Se connecter avec Spotify</button>
+      <p class="hint">OAuth 2.0 PKCE &middot; aucun mot de passe stocké</p>
+    </div>
+    <footer class="foot muted">Open source &middot; MIT &middot; CypherDev121/SpotBlockAd</footer>
+  </main>
+
+  <!-- ============ ÉCRAN PRINCIPAL (bibliothèque) ============ -->
+  <main id="view-main" class="screen hidden">
+    <header class="topbar glass">
       <div class="logo">S</div>
-      <div>
-        <h1>SpotBlockAd</h1>
-        <p class="subtitle">by CypherDev &middot; v1.0.0</p>
+      <div class="topbar-titles">
+        <strong>SpotBlockAd</strong>
+        <span id="lib-status" class="muted small">Votre bibliothèque</span>
       </div>
-      <div id="status-dot" class="status-dot off" title="Statut"></div>
+      <div id="status-dot" class="status-dot off"></div>
+      <button id="btn-logout" class="icon-btn" title="Déconnexion">&#9211;</button>
     </header>
 
-    <!-- Écran de connexion -->
-    <section id="view-login" class="view">
-      <div class="hero glass-inner">
-        <div class="hero-icon">&#127925;</div>
-        <h2>Écoutez sans interruption</h2>
-        <p class="muted">SpotBlockAd détecte les publicités Spotify et coupe automatiquement le son pendant leur diffusion, puis le réactive dès que votre musique reprend.</p>
-        <button id="btn-login" class="btn btn-spotify">Se connecter avec Spotify</button>
-        <p class="hint">Connexion sécurisée OAuth PKCE &middot; aucun mot de passe stocké</p>
+    <div id="ad-banner" class="ad-banner hidden">
+      <span class="ad-badge-inline">PUB</span>
+      Publicité en cours — son coupé automatiquement
+    </div>
+
+    <div class="blocker-row glass">
+      <div>
+        <strong>Blocage des pubs</strong>
+        <span class="muted small" id="stats-line">0 pubs bloquées</span>
       </div>
-    </section>
+      <label class="switch">
+        <input type="checkbox" id="toggle-blocker" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
 
-    <!-- Écran lecteur -->
-    <section id="view-player" class="view hidden">
-      <div class="now-playing glass-inner">
-        <div class="art-wrapper">
-          <img id="album-art" alt="" class="album-art hidden" />
-          <div id="art-placeholder" class="album-art placeholder">&#9835;</div>
-          <div id="ad-badge" class="ad-badge hidden">PUB</div>
-        </div>
-        <h2 id="track-title" class="track-title">En attente de lecture&hellip;</h2>
-        <p id="track-artist" class="track-artist muted">&mdash;</p>
-        <p id="track-album" class="track-album muted">&mdash;</p>
+    <h2 class="section-title">Playlists</h2>
+    <div id="playlist-list" class="playlist-list"></div>
+
+    <!-- Mini lecteur -->
+    <div id="mini-player" class="mini-player glass hidden">
+      <img id="mini-art" class="mini-art hidden" alt="" />
+      <div id="mini-art-ph" class="mini-art placeholder">&#9835;</div>
+      <div class="mini-info">
+        <span id="mini-title" class="mini-title">&mdash;</span>
+        <span id="mini-artist" class="mini-artist muted">&mdash;</span>
+        <div class="mini-progress"><div id="mini-progress-fill" class="mini-progress-fill"></div></div>
       </div>
-
-      <div class="controls glass-inner">
-        <div class="toggle-row">
-          <div>
-            <strong>Blocage des pubs</strong>
-            <p class="muted small">Mute automatique pendant les publicités</p>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="toggle-blocker" checked />
-            <span class="slider"></span>
-          </label>
-        </div>
-        <div class="stats-row">
-          <div class="stat">
-            <span id="stat-blocked" class="stat-value">0</span>
-            <span class="stat-label">Pubs bloquées</span>
-          </div>
-          <div class="stat">
-            <span id="stat-session" class="stat-value">0</span>
-            <span class="stat-label">Cette session</span>
-          </div>
-          <div class="stat">
-            <span id="stat-state" class="stat-value">&mdash;</span>
-            <span class="stat-label">État audio</span>
-          </div>
-        </div>
-      </div>
-
-      <button id="btn-logout" class="btn btn-ghost">Se déconnecter</button>
-    </section>
-
-    <footer class="foot muted small">Open source &middot; MIT &middot; github.com/CypherDev121/SpotBlockAd</footer>
+      <button id="btn-playpause" class="ctrl-btn big">&#9654;</button>
+    </div>
   </main>
+
+  <!-- ============ LECTEUR PLEIN ÉCRAN ============ -->
+  <div id="full-player" class="full-player hidden">
+    <div class="fp-inner glass">
+      <button id="fp-close" class="icon-btn fp-close">&#9660;</button>
+      <div class="fp-art-wrap">
+        <img id="fp-art" class="fp-art hidden" alt="" />
+        <div id="fp-art-ph" class="fp-art placeholder">&#9835;</div>
+        <div id="fp-ad-badge" class="ad-badge hidden">PUB MUTEÉE</div>
+      </div>
+      <h2 id="fp-title">En attente&hellip;</h2>
+      <p id="fp-artist" class="muted">&mdash;</p>
+      <div class="fp-progress-row">
+        <span id="fp-elapsed" class="time">0:00</span>
+        <div class="fp-progress"><div id="fp-progress-fill" class="fp-progress-fill"></div></div>
+        <span id="fp-duration" class="time">0:00</span>
+      </div>
+      <div class="fp-controls">
+        <button id="btn-prev" class="ctrl-btn">&#9198;</button>
+        <button id="btn-playpause-big" class="ctrl-btn big">&#9654;</button>
+        <button id="btn-next" class="ctrl-btn">&#9197;</button>
+      </div>
+      <div class="fp-stats">
+        <div class="stat"><span id="stat-total" class="stat-value">0</span><span class="stat-label">Pubs bloquées</span></div>
+        <div class="stat"><span id="stat-session" class="stat-value">0</span><span class="stat-label">Session</span></div>
+        <div class="stat"><span id="stat-audio" class="stat-value">&mdash;</span><span class="stat-label">Audio</span></div>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

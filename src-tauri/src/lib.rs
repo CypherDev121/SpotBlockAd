@@ -54,6 +54,9 @@ pub struct PlayerState {
     artist: Option<String>,
     album: Option<String>,
     image_url: Option<String>,
+    is_playing: bool,
+    progress_ms: Option<u64>,
+    duration_ms: Option<u64>,
 }
 
 fn snapshot(state: &AppState) -> PlayerState {
@@ -69,6 +72,9 @@ fn snapshot(state: &AppState) -> PlayerState {
         artist: np.as_ref().and_then(|n| n.artist.clone()),
         album: np.as_ref().and_then(|n| n.album.clone()),
         image_url: np.as_ref().and_then(|n| n.image_url.clone()),
+        is_playing: np.as_ref().map(|n| n.is_playing).unwrap_or(false),
+        progress_ms: np.as_ref().and_then(|n| n.progress_ms),
+        duration_ms: np.as_ref().and_then(|n| n.duration_ms),
     }
 }
 
@@ -166,6 +172,52 @@ fn emit_state(app: &AppHandle) {
     let _ = app.emit("player-state", snap);
 }
 
+/// Récupère un access token valide (avec refresh automatique si expiré).
+async fn valid_token(app: &AppHandle) -> Option<(reqwest::Client, String)> {
+    let client = reqwest::Client::new();
+    let state = app.state::<AppState>();
+    let stored = state.tokens.lock().unwrap().clone();
+    match stored {
+        None => None,
+        Some(t) if t.expires_at > chrono::Utc::now().timestamp() => Some((client, t.access_token)),
+        Some(t) => {
+            let rt = t.refresh_token.clone()?;
+            match spotify::refresh(&client, &rt).await {
+                Ok(newt) => {
+                    let access = newt.access_token.clone();
+                    *state.tokens.lock().unwrap() = Some(Tokens {
+                        refresh_token: newt.refresh_token.or(Some(rt)),
+                        ..newt
+                    });
+                    Some((client, access))
+                }
+                Err(e) => {
+                    log::warn!("refresh failed: {e}");
+                    None
+                }
+            }
+        }
+    }
+}
+
+#[tauri::command]
+async fn get_playlists(app: AppHandle) -> Result<Vec<spotify::Playlist>, String> {
+    let (client, token) = valid_token(&app).await.ok_or("non authentifié")?;
+    spotify::get_playlists(&client, &token).await
+}
+
+#[tauri::command]
+async fn playback(action: String, app: AppHandle) -> Result<(), String> {
+    let (client, token) = valid_token(&app).await.ok_or("non authentifié")?;
+    spotify::playback_action(&client, &token, &action).await
+}
+
+#[tauri::command]
+async fn play_playlist(uri: String, app: AppHandle) -> Result<(), String> {
+    let (client, token) = valid_token(&app).await.ok_or("non authentifié")?;
+    spotify::play_context(&client, &token, &uri).await
+}
+
 // ---------------------------------------------------------------------------
 // Tâche de fond : polling + blocage des pubs
 // ---------------------------------------------------------------------------
@@ -177,33 +229,8 @@ async fn poll_loop(app: AppHandle) {
         let state = app.state::<AppState>();
 
         // 1. Récupérer un token valide (refresh si nécessaire)
-        let stored = state.tokens.lock().unwrap().clone();
-        let token = match stored {
-            None => continue,
-            Some(t) if t.expires_at > chrono::Utc::now().timestamp() => Some(t.access_token),
-            Some(t) => {
-                let rt = match t.refresh_token.clone() {
-                    Some(rt) => rt,
-                    None => continue,
-                };
-                match spotify::refresh(&client, &rt).await {
-                    Ok(newt) => {
-                        let access = newt.access_token.clone();
-                        *state.tokens.lock().unwrap() = Some(Tokens {
-                            refresh_token: newt.refresh_token.or(Some(rt)),
-                            ..newt
-                        });
-                        Some(access)
-                    }
-                    Err(e) => {
-                        log::warn!("refresh failed: {e}");
-                        None
-                    }
-                }
-            }
-        };
-        let token = match token {
-            Some(t) => t,
+        let token = match valid_token(&app).await {
+            Some((_, t)) => t,
             None => continue,
         };
 
@@ -321,7 +348,10 @@ pub fn run() {
             get_state,
             set_blocker_enabled,
             begin_auth,
-            logout
+            logout,
+            get_playlists,
+            playback,
+            play_playlist
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

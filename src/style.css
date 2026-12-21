@@ -1,0 +1,187 @@
+:root {
+  --spotify-green: #1db954;
+  --spotify-green-light: #1ed760;
+  --bg: #0a0a0f;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --text: #f5f5f7;
+  --muted: rgba(245, 245, 247, 0.55);
+  --danger: #ff5c5c;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* --- Fond animé : blobs dégradés façon aurora --- */
+.bg-blob {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.blob-green { width: 55vw; height: 55vw; background: radial-gradient(circle, #1db95466, transparent 70%); top: -15%; left: -20%; }
+.blob-purple { width: 50vw; height: 50vw; background: radial-gradient(circle, #7c3aed55, transparent 70%); bottom: -20%; right: -15%; animation-delay: -6s; }
+.blob-blue { width: 40vw; height: 40vw; background: radial-gradient(circle, #2563eb44, transparent 70%); top: 40%; left: 50%; animation-delay: -12s; }
+
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(6vw, -4vh) scale(1.15); }
+  100% { transform: translate(-4vw, 5vh) scale(0.95); }
+}
+
+/* --- Verre --- */
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--glass-border);
+}
+.glass-inner {
+  background: var(--glass-strong);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 22px;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+  border-left: none; border-right: none;
+  overflow-y: auto;
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo {
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  display: grid; place-items: center;
+  font-size: 24px; font-weight: 800;
+  color: #04140a;
+  background: linear-gradient(135deg, var(--spotify-green-light), var(--spotify-green));
+  box-shadow: 0 6px 24px #1db95455;
+}
+h1 { font-size: 20px; letter-spacing: 0.3px; }
+.subtitle { font-size: 12px; color: var(--muted); }
+
+.status-dot {
+  margin-left: auto;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.status-dot.on { background: var(--spotify-green-light); box-shadow: 0 0 12px var(--spotify-green-light); animation: pulse 2s infinite; }
+.status-dot.ad { background: var(--danger); box-shadow: 0 0 12px var(--danger); }
+.status-dot.off { background: #555; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
+.view { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.hidden { display: none !important; }
+
+.hero { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; padding: 36px 24px; margin-top: 8px; }
+.hero-icon { font-size: 52px; }
+.hero h2 { font-size: 22px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.hint { font-size: 11px; color: var(--muted); }
+
+.btn {
+  border: none; cursor: pointer;
+  font-weight: 700; font-size: 15px;
+  border-radius: 999px;
+  padding: 14px 28px;
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+.btn:active { transform: scale(0.96); }
+.btn-spotify {
+  color: #04140a;
+  background: linear-gradient(135deg, var(--spotify-green-light), var(--spotify-green));
+  box-shadow: 0 8px 28px #1db95444;
+}
+.btn-spotify:hover { box-shadow: 0 10px 34px #1db95466; }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--glass-border);
+  align-self: center;
+  padding: 10px 22px;
+  font-size: 13px;
+}
+
+.now-playing { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.art-wrapper { position: relative; width: 190px; height: 190px; margin-bottom: 10px; }
+.album-art {
+  width: 100%; height: 100%;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.55);
+}
+.album-art.placeholder {
+  display: grid; place-items: center;
+  font-size: 64px;
+  background: linear-gradient(145deg, #1a1a24, #101018);
+  border: 1px solid var(--glass-border);
+  color: var(--muted);
+}
+.ad-badge {
+  position: absolute; top: -10px; right: -10px;
+  background: var(--danger);
+  color: white; font-weight: 800; font-size: 13px;
+  padding: 6px 12px; border-radius: 999px;
+  box-shadow: 0 4px 18px #ff5c5c88;
+  animation: pulse 1s infinite;
+}
+.track-title { font-size: 18px; }
+.track-artist { font-size: 14px; }
+
+.controls { display: flex; flex-direction: column; gap: 18px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute; inset: 0;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.15);
+  border: 1px solid var(--glass-border);
+  transition: background 0.25s;
+  cursor: pointer;
+}
+.slider::before {
+  content: "";
+  position: absolute;
+  width: 24px; height: 24px;
+  left: 2px; top: 2px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.25s;
+}
+.switch input:checked + .slider { background: var(--spotify-green); }
+.switch input:checked + .slider::before { transform: translateX(22px); }
+
+.stats-row { display: flex; justify-content: space-around; }
+.stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stat-value { font-size: 20px; font-weight: 800; color: var(--spotify-green-light); }
+.stat-label { font-size: 11px; color: var(--muted); }
+
+.foot { text-align: center; font-size: 10px; margin-top: auto; }

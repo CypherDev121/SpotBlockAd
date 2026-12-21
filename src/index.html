@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SpotBlockAd</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-blob blob-green"></div>
+  <div class="bg-blob blob-purple"></div>
+  <div class="bg-blob blob-blue"></div>
+
+  <main class="app glass">
+    <header class="brand">
+      <div class="logo">S</div>
+      <div>
+        <h1>SpotBlockAd</h1>
+        <p class="subtitle">by CypherDev &middot; v1.0.0</p>
+      </div>
+      <div id="status-dot" class="status-dot off" title="Statut"></div>
+    </header>
+
+    <!-- Écran de connexion -->
+    <section id="view-login" class="view">
+      <div class="hero glass-inner">
+        <div class="hero-icon">&#127925;</div>
+        <h2>Écoutez sans interruption</h2>
+        <p class="muted">SpotBlockAd détecte les publicités Spotify et coupe automatiquement le son pendant leur diffusion, puis le réactive dès que votre musique reprend.</p>
+        <button id="btn-login" class="btn btn-spotify">Se connecter avec Spotify</button>
+        <p class="hint">Connexion sécurisée OAuth PKCE &middot; aucun mot de passe stocké</p>
+      </div>
+    </section>
+
+    <!-- Écran lecteur -->
+    <section id="view-player" class="view hidden">
+      <div class="now-playing glass-inner">
+        <div class="art-wrapper">
+          <img id="album-art" alt="" class="album-art hidden" />
+          <div id="art-placeholder" class="album-art placeholder">&#9835;</div>
+          <div id="ad-badge" class="ad-badge hidden">PUB</div>
+        </div>
+        <h2 id="track-title" class="track-title">En attente de lecture&hellip;</h2>
+        <p id="track-artist" class="track-artist muted">&mdash;</p>
+        <p id="track-album" class="track-album muted">&mdash;</p>
+      </div>
+
+      <div class="controls glass-inner">
+        <div class="toggle-row">
+          <div>
+            <strong>Blocage des pubs</strong>
+            <p class="muted small">Mute automatique pendant les publicités</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggle-blocker" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="stats-row">
+          <div class="stat">
+            <span id="stat-blocked" class="stat-value">0</span>
+            <span class="stat-label">Pubs bloquées</span>
+          </div>
+          <div class="stat">
+            <span id="stat-session" class="stat-value">0</span>
+            <span class="stat-label">Cette session</span>
+          </div>
+          <div class="stat">
+            <span id="stat-state" class="stat-value">&mdash;</span>
+            <span class="stat-label">État audio</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-logout" class="btn btn-ghost">Se déconnecter</button>
+    </section>
+
+    <footer class="foot muted small">Open source &middot; MIT &middot; github.com/CypherDev121/SpotBlockAd</footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

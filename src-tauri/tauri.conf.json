@@ -39,7 +39,9 @@
     "deep-link": {
       "mobile": [
         {
-          "scheme": "spotblockad",
+          "scheme": [
+            "spotblockad"
+          ],
           "host": "auth"
         }
       ]

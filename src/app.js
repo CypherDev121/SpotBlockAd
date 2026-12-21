@@ -237,6 +237,21 @@ async function refresh() {
   }
 }
 
+// ---------- Configuration Client ID ----------
+
+async function setupLoginView() {
+  if (!invoke) return;
+  let configured = false;
+  try { configured = await invoke("get_client_id_configured"); } catch (e) { console.error(e); }
+  showLoginMode(configured);
+}
+
+function showLoginMode(configured) {
+  $("clientid-box").classList.toggle("hidden", configured);
+  $("btn-login").classList.toggle("hidden", !configured);
+  $("login-secured").classList.toggle("hidden", !configured);
+}
+
 // ---------- Initialisation ----------
 
 async function main() {
@@ -260,6 +275,21 @@ async function main() {
     $("fp-close").addEventListener("click", closeFullPlayer);
     return;
   }
+
+  $("btn-save-clientid").addEventListener("click", async () => {
+    const id = $("input-clientid").value.trim();
+    try {
+      await invoke("set_client_id", { clientId: id });
+      showLoginMode(true);
+    } catch (e) { alert(String(e)); }
+  });
+
+  $("link-change-clientid").addEventListener("click", (ev) => {
+    ev.preventDefault();
+    showLoginMode(false);
+  });
+
+  await setupLoginView();
 
   $("btn-login").addEventListener("click", async () => {
     try {

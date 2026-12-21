@@ -311,3 +311,35 @@ html, body {
 .stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .stat-value { font-size: 18px; font-weight: 800; color: var(--spotify-green-light); }
 .stat-label { font-size: 10px; color: var(--muted); }
+
+/* ---------- Configuration Client ID ---------- */
+.clientid-box {
+  display: flex; flex-direction: column; gap: 10px;
+  width: 100%; text-align: center;
+}
+.clientid-box input {
+  background: rgba(0,0,0,0.35);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 12px 14px;
+  text-align: center;
+  outline: none;
+  width: 100%;
+  letter-spacing: 1px;
+}
+.clientid-box input:focus { border-color: var(--spotify-green); }
+.btn-small {
+  padding: 10px 20px; font-size: 13px;
+  background: var(--glass-soft); color: var(--text);
+  border: 1px solid var(--glass-border);
+  align-self: center;
+}
+.btn-small:active { transform: scale(0.96); }
+.clientid-box code {
+  background: rgba(0,0,0,0.4);
+  padding: 2px 6px; border-radius: 6px;
+  font-size: 10px;
+}
+#link-change-clientid { color: var(--spotify-green-light); text-decoration: none; }

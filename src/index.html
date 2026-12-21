@@ -17,8 +17,14 @@
       <h1>SpotBlockAd</h1>
       <p class="subtitle">by CypherDev &middot; v1.1.0</p>
       <p class="muted">Votre musique Spotify, sans interruption publicitaire. Les pubs sont détectées et muetées automatiquement.</p>
-      <button id="btn-login" class="btn btn-spotify">Se connecter avec Spotify</button>
-      <p class="hint">OAuth 2.0 PKCE &middot; aucun mot de passe stocké</p>
+      <div id="clientid-box" class="clientid-box">
+        <p class="muted small">Pour lier votre compte, collez votre <strong>Client ID</strong> Spotify :</p>
+        <input id="input-clientid" type="text" maxlength="32" placeholder="Client ID (32 caractères)" autocomplete="off" spellcheck="false" />
+        <button id="btn-save-clientid" class="btn btn-small">Enregistrer</button>
+        <p class="hint">Créez-le gratuitement sur developer.spotify.com/dashboard<br/>avec le redirect URI : <code>spotblockad://auth</code></p>
+      </div>
+      <button id="btn-login" class="btn btn-spotify hidden">Se connecter avec Spotify</button>
+      <p id="login-secured" class="hint hidden">OAuth 2.0 PKCE &middot; aucun mot de passe stocké &middot; <a href="#" id="link-change-clientid">changer de Client ID</a></p>
     </div>
     <footer class="foot muted">Open source &middot; MIT &middot; CypherDev121/SpotBlockAd</footer>
   </main>

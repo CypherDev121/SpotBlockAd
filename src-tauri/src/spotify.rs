@@ -19,7 +19,10 @@ pub const NOW_PLAYING_URL: &str = "https://api.spotify.com/v1/me/player/currentl
 /// IMPORTANT : à créer sur https://developer.spotify.com/dashboard
 /// (app "SpotBlockAd", redirect URI = spotblockad://auth).
 /// Le client ID Spotify n'est PAS un secret (app publique PKCE).
-pub const CLIENT_ID: &str = "REMPLACER_PAR_CLIENT_ID_SPOTIFY";
+pub const DEFAULT_CLIENT_ID: &str = "";
+
+/// Client ID compilé (optionnel). L'utilisateur peut aussi le saisir
+/// directement dans l'app — il sera prioritaire sur cette constante.
 
 const SCOPES: &str = "user-read-currently-playing user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read";
 
@@ -36,11 +39,11 @@ pub fn generate_pkce() -> Pkce {
     Pkce { verifier, challenge }
 }
 
-pub fn auth_url(challenge: &str, state: &str) -> String {
+pub fn auth_url(client_id: &str, challenge: &str, state: &str) -> String {
     format!(
         "{auth}?client_id={cid}&response_type=code&redirect_uri={redir}&scope={scopes}&code_challenge_method=S256&code_challenge={challenge}&state={state}",
         auth = AUTH_URL,
-        cid = CLIENT_ID,
+        cid = client_id,
         redir = urlencoding::encode(REDIRECT_URI),
         scopes = urlencoding::encode(SCOPES),
         challenge = challenge,
@@ -79,22 +82,22 @@ struct TokenResponse {
     expires_in: i64,
 }
 
-pub async fn exchange_code(client: &reqwest::Client, code: &str, verifier: &str) -> Result<Tokens, String> {
+pub async fn exchange_code(client: &reqwest::Client, client_id: &str, code: &str, verifier: &str) -> Result<Tokens, String> {
     let params = [
         ("grant_type", "authorization_code"),
         ("code", code),
         ("redirect_uri", REDIRECT_URI),
-        ("client_id", CLIENT_ID),
+        ("client_id", client_id),
         ("code_verifier", verifier),
     ];
     token_request(client, &params).await
 }
 
-pub async fn refresh(client: &reqwest::Client, refresh_token: &str) -> Result<Tokens, String> {
+pub async fn refresh(client: &reqwest::Client, client_id: &str, refresh_token: &str) -> Result<Tokens, String> {
     let params = [
         ("grant_type", "refresh_token"),
         ("refresh_token", refresh_token),
-        ("client_id", CLIENT_ID),
+        ("client_id", client_id),
     ];
     token_request(client, &params).await
 }

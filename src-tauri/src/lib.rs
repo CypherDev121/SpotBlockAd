@@ -18,6 +18,7 @@ use spotify::{generate_pkce, NowPlaying, Tokens};
 
 pub struct AppState {
     tokens: Mutex<Option<Tokens>>,
+    client_id: Mutex<String>,
     pkce_verifier: Mutex<Option<String>>,
     blocker_enabled: Mutex<bool>,
     muted: Mutex<bool>,
@@ -31,6 +32,7 @@ impl Default for AppState {
     fn default() -> Self {
         Self {
             tokens: Mutex::new(None),
+            client_id: Mutex::new(spotify::DEFAULT_CLIENT_ID.to_string()),
             pkce_verifier: Mutex::new(None),
             blocker_enabled: Mutex::new(true),
             muted: Mutex::new(false),
@@ -123,12 +125,84 @@ mod volume {
 }
 
 // ---------------------------------------------------------------------------
+// Persistance des identifiants (répertoire privé de l'app)
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+struct StoredCreds {
+    client_id: String,
+    tokens: Option<Tokens>,
+}
+
+fn creds_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join("creds.json"))
+}
+
+fn persist_creds(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let creds = StoredCreds {
+        client_id: state.client_id.lock().unwrap().clone(),
+        tokens: state.tokens.lock().unwrap().clone(),
+    };
+    if let Some(path) = creds_path(app) {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Ok(json) = serde_json::to_string(&creds) {
+            let _ = std::fs::write(path, json);
+        }
+    }
+}
+
+fn load_creds(app: &AppHandle) {
+    if let Some(path) = creds_path(app) {
+        if let Ok(json) = std::fs::read_to_string(&path) {
+            if let Ok(creds) = serde_json::from_str::<StoredCreds>(&json) {
+                let state = app.state::<AppState>();
+                if !creds.client_id.is_empty() {
+                    *state.client_id.lock().unwrap() = creds.client_id;
+                }
+                if creds.tokens.is_some() {
+                    *state.tokens.lock().unwrap() = creds.tokens;
+                }
+                log::info!("identifiants restaurés");
+            }
+        }
+    }
+}
+
+fn clear_creds(app: &AppHandle) {
+    if let Some(path) = creds_path(app) {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Commandes Tauri exposées au frontend
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
 fn get_state(state: State<'_, AppState>) -> PlayerState {
     snapshot(&state)
+}
+
+/// Indique au frontend si un Client ID est déjà configuré.
+#[tauri::command]
+fn get_client_id_configured(state: State<'_, AppState>) -> bool {
+    !state.client_id.lock().unwrap().is_empty()
+}
+
+/// Enregistre le Client ID Spotify saisi par l'utilisateur.
+/// Validation stricte : 32 caractères alphanumériques (format Spotify).
+#[tauri::command]
+fn set_client_id(client_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+    let id = client_id.trim().to_string();
+    if id.len() != 32 || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err("Client ID invalide : 32 caractères alphanumériques attendus".into());
+    }
+    *state.client_id.lock().unwrap() = id;
+    persist_creds(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -145,8 +219,9 @@ fn set_blocker_enabled(enabled: bool, state: State<'_, AppState>, app: AppHandle
 /// Le verifier PKCE est stocké côté Rust, jamais exposé au JS.
 #[tauri::command]
 fn begin_auth(state: State<'_, AppState>) -> Result<String, String> {
-    if spotify::CLIENT_ID.starts_with("REMPLACER") {
-        return Err("Client ID Spotify non configuré (voir src-tauri/src/spotify.rs)".into());
+    let client_id = state.client_id.lock().unwrap().clone();
+    if client_id.is_empty() {
+        return Err("Client ID Spotify non configuré".into());
     }
     let pkce = generate_pkce();
     let csrf = {
@@ -155,7 +230,7 @@ fn begin_auth(state: State<'_, AppState>) -> Result<String, String> {
         base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, bytes)
     };
     *state.pkce_verifier.lock().unwrap() = Some(format!("{}|{}", csrf, pkce.verifier));
-    Ok(spotify::auth_url(&pkce.challenge, &csrf))
+    Ok(spotify::auth_url(&client_id, &pkce.challenge, &csrf))
 }
 
 #[tauri::command]
@@ -163,6 +238,8 @@ fn logout(state: State<'_, AppState>, app: AppHandle) {
     *state.tokens.lock().unwrap() = None;
     *state.now_playing.lock().unwrap() = None;
     apply_mute(&app, &state, false);
+    clear_creds(&app);
+    persist_creds(&app);
     let _ = app.emit("logged-out", ());
 }
 
@@ -182,13 +259,15 @@ async fn valid_token(app: &AppHandle) -> Option<(reqwest::Client, String)> {
         Some(t) if t.expires_at > chrono::Utc::now().timestamp() => Some((client, t.access_token)),
         Some(t) => {
             let rt = t.refresh_token.clone()?;
-            match spotify::refresh(&client, &rt).await {
+            let client_id = state.client_id.lock().unwrap().clone();
+            match spotify::refresh(&client, &client_id, &rt).await {
                 Ok(newt) => {
                     let access = newt.access_token.clone();
                     *state.tokens.lock().unwrap() = Some(Tokens {
                         refresh_token: newt.refresh_token.or(Some(rt)),
                         ..newt
                     });
+                    persist_creds(app);
                     Some((client, access))
                 }
                 Err(e) => {
@@ -302,11 +381,13 @@ async fn handle_auth_callback(app: AppHandle, url_str: &str) {
         None => return,
     };
 
+    let client_id = state.client_id.lock().unwrap().clone();
     let client = reqwest::Client::new();
-    match spotify::exchange_code(&client, &code, &verifier).await {
+    match spotify::exchange_code(&client, &client_id, &code, &verifier).await {
         Ok(tokens) => {
             log::info!("authentification Spotify réussie");
             *state.tokens.lock().unwrap() = Some(tokens);
+            persist_creds(&app);
             emit_state(&app);
         }
         Err(e) => log::error!("échange du code échoué: {e}"),
@@ -349,6 +430,8 @@ pub fn run() {
             set_blocker_enabled,
             begin_auth,
             logout,
+            get_client_id_configured,
+            set_client_id,
             get_playlists,
             playback,
             play_playlist
@@ -376,6 +459,9 @@ pub fn run() {
                     }
                 }
             });
+
+            // Restauration des identifiants persistés
+            load_creds(&app.handle());
 
             // Tâche de fond de détection des pubs
             let handle = app.handle().clone();

@@ -1,4 +1,4 @@
-// SpotBlockAd - frontend v1.1 (interface type Spotify pour Android)
+// SpotBlockAd - frontend v1.3 (interface sombre moderne type Spotify, 4 onglets)
 // Sécurité XSS : toutes les données venant de l'API Spotify (titres, artistes,
 // playlists, URLs) sont insérées exclusivement via textContent / propriétés
 // DOM sûres. Aucune donnée externe ne transite par innerHTML.
@@ -47,9 +47,7 @@ function showScreen(name) {
 }
 
 function setStatus(state) {
-  const dot = $("status-dot");
-  dot.classList.remove("on", "off", "ad");
-  dot.classList.add(state);
+  // v1.3 : la pastille d'état est gérée dans updatePlayer (status-pill)
 }
 
 function openFullPlayer() { $("full-player").classList.remove("hidden"); }
@@ -85,8 +83,40 @@ function updatePlayer(s) {
   setText("stat-total", s.total_blocked);
   setText("stat-session", s.session_blocked);
   setText("stat-audio", s.muted ? "Muet" : "Actif");
-  setText("stats-line", s.total_blocked + " pubs bloquées dont " + s.session_blocked + " cette session");
+  setText("stats-line", s.total_blocked + " pubs bloquées · " + s.session_blocked + " cette session");
   $("toggle-blocker").checked = !!s.blocker_enabled;
+  $("toggle-blocker-2").checked = !!s.blocker_enabled;
+  $("btn-power").classList.toggle("active-power", !!s.blocker_enabled);
+
+  // Pastille d'état Actif / Inactif + waveform + pill protection
+  const pill = $("status-pill");
+  pill.classList.remove("on", "off", "ad");
+  if (isAd) {
+    pill.classList.add("ad");
+    setText("status-pill-text", "Pub en sourdine");
+  } else if (s.blocker_enabled) {
+    pill.classList.add("on");
+    setText("status-pill-text", "Actif");
+  } else {
+    pill.classList.add("off");
+    setText("status-pill-text", "Inactif");
+  }
+  $("waveform").classList.toggle("off", !s.blocker_enabled);
+  const pp = $("pill-protect");
+  pp.classList.toggle("pill-on", !!s.blocker_enabled);
+  pp.classList.toggle("pill-off", !s.blocker_enabled);
+
+  // Pastille MUTE du mini-lecteur + masquage propre à l'état inactif
+  $("mini-block-pill").classList.toggle("hidden", !isAd);
+  if (!s.title && !isAd) {
+    $("mini-player").classList.add("hidden");
+  }
+
+  // Historique de session : transition vers une pub = nouvelle entrée
+  if (isAd && !window._wasAd) {
+    addHistoryEntry();
+  }
+  window._wasAd = isAd;
 
   // Boutons lecture/pause (icônes SVG)
   for (const btnId of ["btn-playpause", "btn-playpause-big"]) {
@@ -158,7 +188,7 @@ async function loadPlaylists() {
     const err = document.createElement("p");
     err.className = "err-msg";
     // Affiche le VRAI message d'erreur pour le diagnostic (textContent = sûr)
-    err.textContent = "Erreur : " + String(e);
+    err.textContent = "Impossible de charger les playlists. " + String(e);
     const retry = document.createElement("button");
     retry.className = "retry-btn";
     retry.textContent = "Réessayer";
@@ -356,6 +386,129 @@ async function runSearch(query) {
   }
 }
 
+// ---------- Navigation par onglets ----------
+
+function switchTab(name) {
+  for (const t of ["accueil", "bloqueur", "playlists", "reglages"]) {
+    const page = $("tab-" + t);
+    if (page) page.classList.toggle("hidden", t !== name);
+  }
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === name);
+  });
+}
+
+// ---------- Historique de blocage (session) ----------
+
+const historyEntries = [];
+
+function addHistoryEntry() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  historyEntries.unshift(hh + ":" + mm);
+  renderHistory();
+}
+
+function renderHistory() {
+  const box = $("history-list");
+  if (!box) return;
+  box.textContent = "";
+  if (historyEntries.length === 0) {
+    const p = document.createElement("p");
+    p.className = "empty-msg muted";
+    p.textContent = "Aucune pub bloquée pour le moment. L'historique de la session apparaîtra ici.";
+    box.appendChild(p);
+    return;
+  }
+  const ul = document.createElement("div");
+  ul.className = "sheet-body";
+  for (const h of historyEntries.slice(0, 20)) {
+    const row = document.createElement("div");
+    row.className = "kv";
+    const a = document.createElement("strong");
+    a.textContent = "Pub bloquée";
+    const b = document.createElement("span");
+    b.textContent = h;
+    row.appendChild(a);
+    row.appendChild(b);
+    ul.appendChild(row);
+  }
+  box.appendChild(ul);
+}
+
+// ---------- Feuilles modales (chips) ----------
+
+function openSheet(kind) {
+  const title = $("sheet-title");
+  const body = $("sheet-body");
+  body.textContent = "";
+  const addKv = (k, v) => {
+    const row = document.createElement("div");
+    row.className = "kv";
+    const a = document.createElement("strong");
+    a.textContent = k;
+    const b = document.createElement("span");
+    b.textContent = v;
+    row.appendChild(a);
+    row.appendChild(b);
+    body.appendChild(row);
+  };
+  const addP = (txt) => {
+    const p = document.createElement("p");
+    p.textContent = txt;
+    body.appendChild(p);
+  };
+  if (kind === "stats") {
+    title.textContent = "Statistiques";
+    if (lastState) {
+      addKv("Pubs bloquées (total)", String(lastState.total_blocked || 0));
+      addKv("Pubs bloquées (session)", String(lastState.session_blocked || 0));
+      addKv("Audio", lastState.muted ? "En sourdine" : "Actif");
+      addKv("Protection", lastState.blocker_enabled ? "Activée" : "Désactivée");
+    } else {
+      addP("En attente de données…");
+    }
+  } else if (kind === "filtres") {
+    title.textContent = "Filtres";
+    addP("Le filtrage repose sur la détection des publicités via l'API Spotify officielle (type de lecture « ad »). Aucun filtre réseau n'est requis : votre connexion reste intacte.");
+    addKv("Détection", "API Spotify / temps réel");
+    addKv("Action", "Sourdine automatique");
+  } else if (kind === "historique") {
+    title.textContent = "Historique";
+    if (historyEntries.length === 0) {
+      addP("Aucune pub bloquée cette session.");
+    } else {
+      for (const h of historyEntries.slice(0, 20)) addKv("Pub bloquée", h);
+    }
+  } else if (kind === "eco") {
+    title.textContent = "Mode Éco";
+    addP("Le Mode Éco réduira la fréquence de détection pour économiser la batterie. Préférence disponible dans l'onglet Bloqueur — la prise en charge complète arrive dans une prochaine version.");
+    addKv("État", $("toggle-eco").checked ? "Activé (bêta)" : "Désactivé");
+  } else if (kind === "regles") {
+    title.textContent = "Règles";
+    addP("Règles de blocage actuellement appliquées :");
+    addKv("Publicités audio Spotify", "Bloquées (sourdine)");
+    addKv("Musique normale", "Jamais interrompue");
+    addKv("Restauration du volume", "Automatique après la pub");
+  }
+  $("sheet-overlay").classList.remove("hidden");
+}
+
+function closeSheet() {
+  $("sheet-overlay").classList.add("hidden");
+}
+
+// ---------- Mode Éco (préférence locale) ----------
+
+function initEco() {
+  const saved = localStorage.getItem("eco-mode") === "1";
+  $("toggle-eco").checked = saved;
+  $("toggle-eco").addEventListener("change", (ev) => {
+    localStorage.setItem("eco-mode", ev.target.checked ? "1" : "0");
+  });
+}
+
 // ---------- Contrôles ----------
 
 async function togglePlayPause() {
@@ -424,6 +577,15 @@ async function main() {
     demo.appendChild(msg);
     $("mini-player").addEventListener("click", openFullPlayer);
     $("fp-close").addEventListener("click", closeFullPlayer);
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => openSheet(chip.dataset.sheet));
+    });
+    $("sheet-close").addEventListener("click", closeSheet);
+    initEco();
+    renderHistory();
     return;
   }
 
@@ -464,7 +626,7 @@ async function main() {
   });
 
   $("mini-player").addEventListener("click", (ev) => {
-    if (ev.target.closest("#btn-playpause")) return;
+    if (ev.target.closest("#btn-playpause") || ev.target.closest("#btn-next-mini")) return;
     openFullPlayer();
   });
   $("fp-close").addEventListener("click", closeFullPlayer);
@@ -484,6 +646,34 @@ async function main() {
     $("search-results").classList.add("hidden");
     $("search-results").textContent = "";
   });
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => openSheet(chip.dataset.sheet));
+  });
+  $("sheet-close").addEventListener("click", closeSheet);
+  $("sheet-overlay").addEventListener("click", (ev) => {
+    if (ev.target === $("sheet-overlay")) closeSheet();
+  });
+
+  $("btn-power").addEventListener("click", async () => {
+    if (!lastState) return;
+    const target = !lastState.blocker_enabled;
+    try { await invoke("set_blocker_enabled", { enabled: target }); }
+    catch (e) { console.error(e); }
+  });
+  $("toggle-blocker-2").addEventListener("change", async (ev) => {
+    try { await invoke("set_blocker_enabled", { enabled: ev.target.checked }); }
+    catch (e) { console.error(e); }
+  });
+  $("btn-next-mini").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    skip("next");
+  });
+  initEco();
+  renderHistory();
 
   $("btn-playpause").addEventListener("click", togglePlayPause);
   $("btn-playpause-big").addEventListener("click", togglePlayPause);

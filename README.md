@@ -1,6 +1,6 @@
 # SpotBlockAd
 
-**By CypherDev — v1.1.2**
+**By CypherDev — v1.3.0**
 
 [![Release](https://img.shields.io/github/v/release/CypherDev121/SpotBlockAd?display_name=tag&label=version&color=1db954)](https://github.com/CypherDev121/SpotBlockAd/releases)
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F73%20sain-success)](https://github.com/CypherDev121/SpotBlockAd/wiki/S%C3%A9curit%C3%A9)
@@ -10,7 +10,7 @@
 
 Application Android open source écrite en **Rust** (Tauri 2) qui détecte automatiquement les publicités Spotify et **coupe le son pendant leur diffusion**, puis restaure votre volume exact dès que la musique reprend.
 
-Interface **type Spotify** pour Android — vos playlists, lecteur plein écran, contrôles de lecture — dans un design **Modern Glass** animé.
+Interface sombre moderne **style Spotify** — navigation 4 onglets, mini-lecteur flottant, recherche de musiques, waveform animé — avec les tokens officiels `#0A0A0C` / `#16181D` / `#1DB954`.
 
 ---
 
@@ -21,6 +21,7 @@ Interface **type Spotify** pour Android — vos playlists, lecteur plein écran,
 - **APK universel** : arm64, armv7, x86, x86_64 — tous les appareils Android actuels
 - **Android 7.0+** (API 24)
 - Signé en release, **0/73 sur VirusTotal** (rapport joint à chaque release)
+- **Mise à jour propre** : chaque nouvelle version remplace l'ancienne — jamais de doublon (v1.3.0+)
 
 ## 📖 Guide complet — Wiki
 
@@ -30,7 +31,8 @@ Interface **type Spotify** pour Android — vos playlists, lecteur plein écran,
 |------|---------|
 | 📥 **[Installation](https://github.com/CypherDev121/SpotBlockAd/wiki/Installation)** | Installer l'APK étape par étape |
 | 🔑 **[Configuration Spotify](https://github.com/CypherDev121/SpotBlockAd/wiki/Configuration-Spotify)** | Créer votre Client ID (**obligatoire, 2 min, gratuit**) |
-| 🎵 **[Utilisation](https://github.com/CypherDev121/SpotBlockAd/wiki/Utilisation)** | Interface, lecture, blocage des pubs |
+| 🎵 **[Utilisation](https://github.com/CypherDev121/SpotBlockAd/wiki/Utilisation)** | Interface 4 onglets, recherche, blocage des pubs |
+| 🏗️ **[Architecture](https://github.com/CypherDev121/SpotBlockAd/wiki/Architecture)** | Couches techniques, tokens de thème, pipeline CI |
 | 🛡️ **[Sécurité](https://github.com/CypherDev121/SpotBlockAd/wiki/S%C3%A9curit%C3%A9)** | PKCE, anti-XSS, preuves VirusTotal |
 | 🔧 **[Dépannage](https://github.com/CypherDev121/SpotBlockAd/wiki/D%C3%A9pannage)** | Solutions aux problèmes fréquents |
 | 🦀 **[Compilation](https://github.com/CypherDev121/SpotBlockAd/wiki/Compilation)** | Compiler l'APK vous-même |
@@ -41,14 +43,26 @@ Interface **type Spotify** pour Android — vos playlists, lecteur plein écran,
 2. **Créez votre Client ID Spotify** sur le [Dashboard Spotify](https://developer.spotify.com/dashboard) avec le redirect URI `spotblockad://auth` → [guide détaillé](https://github.com/CypherDev121/SpotBlockAd/wiki/Configuration-Spotify)
 3. **Collez-le dans l'app** et connectez-vous — c'est parti !
 
-## ✨ Fonctionnalités
+## ✨ Fonctionnalités (v1.3.0)
 
-- **Interface type Spotify** adaptée à Android : bibliothèque, playlists, mini-lecteur et lecteur plein écran
-- **Blocage automatique des pubs** : détection en temps réel via l'API Spotify, sourdine pendant la pub, restauration exacte du volume ensuite
-- **Contrôle de lecture** : play/pause, suivant/précédent, lancement de playlists (via Spotify Connect — Premium requis pour le contrôle, pas pour le blocage des pubs)
-- **Barre de progression** en temps réel, pochettes d'album, titres, artistes
-- **Statistiques** : pubs bloquées (total + session)
-- Session persistante — connexion une seule fois
+### Interface moderne style Spotify
+- **Navigation 4 onglets** : Accueil, Bloqueur, Playlists, Réglages — avec gestion des barres système Android
+- **Mini-lecteur flottant** au-dessus de la navigation : titre, artiste, progression, contrôles, pastille MUTE pendant les pubs
+- **Lecteur plein écran** : pochette, progression détaillée, play/pause/suivant/précédent
+- **Waveform animé** et pastilles d'état `Protection en temps réel` / `Filtres à jour` sur la carte principale
+- **Chips d'action rapide** : Statistiques, Filtres, Historique, Mode Éco, Règles
+- Pastille `Actif` / `Inactif` dans la barre du haut + bouton power
+
+### Musique
+- **Recherche Spotify intégrée** : titres, playlists, albums — lecture directe au toucher
+- **Vos playlists** avec pochettes et lancement en un tap
+- Contrôle de lecture complet via Spotify Connect
+
+### Blocage des pubs
+- **Détection en temps réel** via l'API Spotify (toutes les 3 secondes)
+- **Sourdine instantanée** pendant la pub, **restauration exacte** de votre volume ensuite
+- Compteurs total + session, **historique de blocage** avec horodatage
+- Fonctionne avec **Spotify gratuit** — aucune permission sensible, aucune modification de votre app Spotify
 
 ## 🛡️ Sécurité
 
@@ -60,25 +74,19 @@ Interface **type Spotify** pour Android — vos playlists, lecteur plein écran,
 
 ## 🏗️ Architecture
 
-```
-src/                    Frontend vanilla JS — UI glass type Spotify, anti-XSS
-src-tauri/              Backend Rust
-  src/lib.rs            État, commandes Tauri, polling, persistance chiffrée locale
-  src/spotify.rs        Client API Spotify + OAuth PKCE
-android-plugin/
-  VolumePlugin.kt       Plugin Android — sourdine intelligente du volume
-.github/workflows/      CI : build APK universel → zipalign → signature → scan VirusTotal → release
-tools/                  Scan VirusTotal local
-```
+| Couche | Rôle |
+|--------|------|
+| **Rust** | Moteur : OAuth PKCE, polling API Spotify, détection pubs, orchestration du mute |
+| **WebView (HTML/CSS/JS)** | Toute l'interface — tokens de thème centralisés |
+| **Kotlin** | Plugin volume Android uniquement (`VolumePlugin.kt`) |
+| **Python** | Outillage CI : scan VirusTotal, patch anti-doublon du manifeste |
 
-## 🤝 Contribution
+Détails complets : [AGENT.md](AGENT.md) et [[Architecture]](https://github.com/CypherDev121/SpotBlockAd/wiki/Architecture).
 
-Les contributions sont bienvenues ! Ouvrez une issue ou une pull request. La compilation se fait automatiquement en CI à chaque tag `v*`.
+## ⚖️ Avertissement
 
-## ⚠️ Avertissement
+Projet open source à but éducatif. Non affilié à Spotify AB. L'utilisation doit respecter les [conditions d'utilisation de Spotify](https://www.spotify.com/legal/end-user-agreement/). L'auteur n'est pas responsable d'éventuelles restrictions de compte.
 
-Projet indépendant non affilié à Spotify AB. L'utilisation peut enfreindre les conditions d'utilisation de Spotify — utilisez sous votre propre responsabilité. L'app nécessite l'application Spotify officielle pour la lecture.
+## 📜 Licence
 
-## Licence
-
-[MIT](LICENSE) — © 2026 CypherDev
+MIT — voir [LICENSE](LICENSE). Contributions bienvenues !

@@ -116,12 +116,44 @@ mod volume {
     }
 }
 
+#[cfg(target_os = "android")]
+mod dns_settings {
+    use tauri::plugin::PluginHandle;
+    use tauri::{AppHandle, Manager, Runtime};
+
+    pub fn open_private_dns<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
+        if let Some(handle) = app.try_state::<PluginHandle<R>>() {
+            handle
+                .inner()
+                .run_mobile_plugin::<serde_json::Value>("openPrivateDnsSettings", ())
+                .map(|_| ())
+                .map_err(|e| format!("{e}"))
+        } else {
+            Err("plugin non initialisé".into())
+        }
+    }
+}
+
 #[cfg(not(target_os = "android"))]
 mod volume {
     use tauri::{AppHandle, Runtime};
     pub fn set_mute<R: Runtime>(_app: &AppHandle<R>, _mute: bool) {
         log::info!("desktop: mute non applicable (cible Android)");
     }
+}
+
+#[cfg(not(target_os = "android"))]
+mod dns_settings {
+    use tauri::{AppHandle, Runtime};
+    pub fn open_private_dns<R: Runtime>(_app: &AppHandle<R>) -> Result<(), String> {
+        Err("disponible uniquement sur Android".into())
+    }
+}
+
+/// Ouvre les paramètres DNS privé d'Android pour activer un DNS filtrant gratuit.
+#[tauri::command]
+async fn open_private_dns_settings<R: tauri::Runtime>(app: AppHandle<R>) -> Result<(), String> {
+    dns_settings::open_private_dns(&app)
 }
 
 // ---------------------------------------------------------------------------
@@ -438,6 +470,7 @@ pub fn run() {
         .plugin(volume_plugin())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
+        open_private_dns_settings,
             get_state,
             set_blocker_enabled,
             begin_auth,

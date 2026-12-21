@@ -521,3 +521,25 @@ h1 { font-size: 26px; letter-spacing: -0.5px; }
 /* ---------- Anciennes classes conservées pour compat JS ---------- */
 .glass { /* héritage v1.x — mappé sur les nouvelles surfaces */ }
 .blocker-row, .playlist-list { display: contents; }
+
+/* ---------- Protection DNS (v1.3.2) ---------- */
+.dns-card { gap: 12px; }
+.dns-free-pill { margin-left: 8px; font-size: 9.5px; padding: 2px 8px; }
+.dns-host-row { display: flex; align-items: center; gap: 10px; }
+.dns-hostname {
+  flex: 1; background: var(--bg); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  font-size: 13px; color: var(--accent); font-family: monospace;
+  user-select: all; -webkit-user-select: all;
+  overflow-x: auto; white-space: nowrap;
+}
+.btn-dns { width: 100%; font-size: 13px; padding: 11px 20px; }
+.dns-hint { line-height: 1.5; display: block; }
+.dns-alt-row { display: flex; flex-direction: column; gap: 6px; }
+.dns-alt {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 9px 12px;
+}
+.dns-alt code { color: var(--accent); font-size: 12px; }
+.dns-alt span { font-size: 11px; color: var(--text-2); }

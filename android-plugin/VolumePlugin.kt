@@ -2,7 +2,9 @@ package com.cypherdev.spotblockad
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
+import android.provider.Settings
 import android.util.Log
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -51,6 +53,35 @@ class VolumePlugin(private val activity: Activity) : Plugin(activity) {
         } catch (e: Exception) {
             Log.e("SpotBlockAd", "setMute error", e)
             invoke.reject("setMute failed: ${e.message}")
+        }
+    }
+
+    /**
+     * Ouvre les paramètres « DNS privé » d'Android (Android 9+).
+     * L'utilisateur y saisit un nom d'hôte DNS-over-TLS gratuit filtrant les
+     * pubs (ex: dns.adguard-dns.com) — protection système, sans VPN, sans root.
+     */
+    @Command
+    fun openPrivateDnsSettings(invoke: Invoke) {
+        try {
+            var started = false
+            try {
+                val intent = Intent("android.settings.PRIVATE_DNS_SETTINGS")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                activity.startActivity(intent)
+                started = true
+            } catch (e: Exception) {
+                Log.w("SpotBlockAd", "PRIVATE_DNS_SETTINGS indisponible, fallback Settings")
+            }
+            if (!started) {
+                val intent = Intent(Settings.ACTION_SETTINGS)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                activity.startActivity(intent)
+            }
+            invoke.resolve()
+        } catch (e: Exception) {
+            Log.e("SpotBlockAd", "openPrivateDnsSettings error", e)
+            invoke.reject("openPrivateDnsSettings failed: ${e.message}")
         }
     }
 }

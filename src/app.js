@@ -188,7 +188,12 @@ async function loadPlaylists() {
     const err = document.createElement("p");
     err.className = "err-msg";
     // Affiche le VRAI message d'erreur pour le diagnostic (textContent = sûr)
-    err.textContent = "Impossible de charger les playlists. " + String(e);
+    const rawErr = String(e);
+    if (rawErr.includes("403")) {
+      err.textContent = "Spotify refuse l'accès (403). Vérifiez dans le Dashboard Spotify : votre compte doit être enregistré dans « User Management » — et le mode Personnel exige désormais un compte Premium.";
+    } else {
+      err.textContent = "Impossible de charger les playlists. " + rawErr;
+    }
     const retry = document.createElement("button");
     retry.className = "retry-btn";
     retry.textContent = "Réessayer";
@@ -380,7 +385,11 @@ async function runSearch(query) {
     box.textContent = "";
     const err = document.createElement("p");
     err.className = "err-msg";
-    err.textContent = "Recherche impossible : " + String(e);
+    if (String(e).includes("403")) {
+      err.textContent = "Recherche refusée par Spotify (403) — compte non enregistré dans User Management ou Premium requis.";
+    } else {
+      err.textContent = "Recherche impossible : " + String(e);
+    }
     box.appendChild(err);
     box.classList.remove("hidden");
   }
@@ -485,6 +494,33 @@ function openSheet(kind) {
     title.textContent = "Mode Éco";
     addP("Le Mode Éco réduira la fréquence de détection pour économiser la batterie. Préférence disponible dans l'onglet Bloqueur — la prise en charge complète arrive dans une prochaine version.");
     addKv("État", $("toggle-eco").checked ? "Activé (bêta)" : "Désactivé");
+  } else if (kind === "dns") {
+    title.textContent = "Protection DNS";
+    addP("Le DNS privé d'Android (9+) filtre les domaines de pubs et traqueurs dans TOUTES les applications — gratuit, sans VPN, sans root, sans compte développeur.");
+    addKv("Étape 1", "Copiez dns.adguard-dns.com");
+    addKv("Étape 2", "Ouvrez les paramètres DNS privé");
+    addKv("Étape 3", "Choisissez « Nom d'hôte du fournisseur » et collez");
+    addP("DNS gratuits filtrant les pubs :");
+    const alts = [
+      ["dns.adguard-dns.com", "AdGuard — filtrage pubs+traqueurs"],
+      ["base.dns.mullvad.net", "Mullvad — pubs+traqueurs, sans logs"],
+      ["dns.adguard-dns.com", "Famille : family.adguard-dns.com"],
+    ];
+    const altBox = document.createElement("div");
+    altBox.className = "dns-alt-row";
+    for (const [host, desc] of alts) {
+      const row = document.createElement("div");
+      row.className = "dns-alt";
+      const c = document.createElement("code");
+      c.textContent = host;
+      const s = document.createElement("span");
+      s.textContent = desc;
+      row.appendChild(c);
+      row.appendChild(s);
+      altBox.appendChild(row);
+    }
+    body.appendChild(altBox);
+    addP("Limite honnête : les annonces audio de Spotify sont servies depuis les serveurs de Spotify lui-même — aucun DNS ne peut les retirer sans casser la musique. Le DNS complète la protection (régies, traqueurs, autres apps) ; la détection des pubs Spotify reste assurée par SpotBlockAd.");
   } else if (kind === "regles") {
     title.textContent = "Règles";
     addP("Règles de blocage actuellement appliquées :");
@@ -672,6 +708,26 @@ async function main() {
     ev.stopPropagation();
     skip("next");
   });
+  $("btn-copy-dns").addEventListener("click", async () => {
+    const host = "dns.adguard-dns.com";
+    try {
+      await navigator.clipboard.writeText(host);
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = host;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+    }
+    $("btn-copy-dns").textContent = "Copié !";
+    setTimeout(() => { $("btn-copy-dns").textContent = "Copier"; }, 2000);
+  });
+  $("btn-open-dns").addEventListener("click", async () => {
+    try { await invoke("open_private_dns_settings"); }
+    catch (e) { alert(String(e)); }
+  });
+
   initEco();
   renderHistory();
 

@@ -255,6 +255,25 @@ struct OwnerInfo {
     display_name: Option<String>,
 }
 
+/// Lit le corps d'une réponse d'erreur Spotify pour diagnostiquer précisément
+/// la cause (ex: "user may not be registered", Premium requis, scope insuffisant).
+/// Borné à 300 caractères pour ne pas polluer l'UI.
+async fn error_body(resp: reqwest::Response) -> String {
+    let status = resp.status();
+    match resp.text().await {
+        Ok(t) => {
+            let trimmed: String = t.chars().take(300).collect();
+            let clean = trimmed.trim();
+            if clean.is_empty() {
+                format!("HTTP {status}")
+            } else {
+                format!("HTTP {status} — {clean}")
+            }
+        }
+        Err(_) => format!("HTTP {status}"),
+    }
+}
+
 pub async fn get_playlists(client: &reqwest::Client, access_token: &str) -> Result<Vec<Playlist>, String> {
     let resp = client
         .get(PLAYLISTS_URL)
@@ -263,7 +282,7 @@ pub async fn get_playlists(client: &reqwest::Client, access_token: &str) -> Resu
         .await
         .map_err(|e| format!("network: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("playlists error: HTTP {}", resp.status()));
+        return Err(format!("playlists error: {}", error_body(resp).await));
     }
     let body: PlaylistsResponse = resp.json().await.map_err(|e| format!("json: {e}"))?;
     let mut out = Vec::new();
@@ -451,7 +470,7 @@ pub async fn search(client: &reqwest::Client, access_token: &str, query: &str) -
         .await
         .map_err(|e| format!("network: {e}"))?;
     if !resp.status().is_success() {
-        return Err(format!("search error: HTTP {}", resp.status()));
+        return Err(format!("search error: {}", error_body(resp).await));
     }
     let body: SearchResponse = resp.json().await.map_err(|e| format!("json: {e}"))?;
     let mut out = SearchResults::default();

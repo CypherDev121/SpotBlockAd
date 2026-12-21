@@ -301,11 +301,10 @@ async function main() {
   $("btn-login").addEventListener("click", async () => {
     try {
       const url = await invoke("begin_auth");
-      try {
-        await invoke("plugin:opener|open_url", { url });
-      } catch (err) {
-        window.open(url, "_blank");
-      }
+      // IMPORTANT: ne jamais faire window.open ici — la connexion doit se
+      // faire dans le navigateur EXTERNE pour que le retour spotblockad://
+      // fonctionne (dans la WebView interne, le redirect échouerait).
+      await invoke("plugin:opener|open_url", { url });
     } catch (e) { console.error(e); alert(String(e)); }
   });
 

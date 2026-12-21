@@ -153,10 +153,19 @@ async function loadPlaylists() {
     playlistsLoaded = true;
   } catch (e) {
     list.textContent = "";
+    const box = document.createElement("div");
+    box.className = "err-box";
     const err = document.createElement("p");
-    err.className = "empty-msg muted";
-    err.textContent = "Impossible de charger les playlists.";
-    list.appendChild(err);
+    err.className = "err-msg";
+    // Affiche le VRAI message d'erreur pour le diagnostic (textContent = sûr)
+    err.textContent = "Erreur : " + String(e);
+    const retry = document.createElement("button");
+    retry.className = "retry-btn";
+    retry.textContent = "Réessayer";
+    retry.addEventListener("click", loadPlaylists);
+    box.appendChild(err);
+    box.appendChild(retry);
+    list.appendChild(box);
     console.error(e);
   }
 }
@@ -210,6 +219,141 @@ function buildPlaylistItem(pl) {
     catch (e) { alert(String(e)); }
   });
   return item;
+}
+
+// ---------- Recherche ----------
+
+let searchDebounce = null;
+
+function buildRow(opt) {
+  // opt: {imageUrl, title, sub, onPlay}
+  // Construction DOM sûre : textContent uniquement pour les données API
+  const row = document.createElement("div");
+  row.className = "result-row";
+
+  let art;
+  const url = opt.imageUrl;
+  if (typeof url === "string" && /^https:\/\//.test(url) && url.length <= 512) {
+    art = document.createElement("img");
+    art.className = "r-art";
+    art.src = url;
+    art.alt = "";
+    art.loading = "lazy";
+  } else {
+    art = document.createElement("div");
+    art.className = "r-art placeholder";
+    art.textContent = "♫";
+  }
+
+  const info = document.createElement("div");
+  info.className = "r-info";
+  const title = document.createElement("span");
+  title.className = "r-title";
+  title.textContent = opt.title;
+  const sub = document.createElement("span");
+  sub.className = "r-sub";
+  sub.textContent = opt.sub;
+  info.appendChild(title);
+  info.appendChild(sub);
+
+  const playBtn = document.createElement("button");
+  playBtn.className = "r-play";
+  playBtn.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
+  playBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    opt.onPlay();
+  });
+
+  row.appendChild(art);
+  row.appendChild(info);
+  row.appendChild(playBtn);
+  row.addEventListener("click", opt.onPlay);
+  return row;
+}
+
+async function runSearch(query) {
+  const box = $("search-results");
+  const q = (query || "").trim();
+  if (q.length < 2) {
+    box.classList.add("hidden");
+    box.textContent = "";
+    return;
+  }
+  try {
+    const res = await invoke("search", { query: q });
+    box.textContent = "";
+
+    const playTrack = (uri) => async () => {
+      try { await invoke("play_tracks", { uris: [uri] }); }
+      catch (e) { alert(String(e)); }
+    };
+    const playContext = (uri) => async () => {
+      try { await invoke("play_playlist", { uri }); }
+      catch (e) { alert(String(e)); }
+    };
+
+    let any = false;
+    if (res.tracks && res.tracks.length) {
+      any = true;
+      const h = document.createElement("div");
+      h.className = "search-section";
+      h.textContent = "Titres";
+      box.appendChild(h);
+      for (const t of res.tracks) {
+        box.appendChild(buildRow({
+          imageUrl: t.image_url,
+          title: t.name,
+          sub: (t.artist || "") + (t.duration_ms ? " · " + fmtTime(t.duration_ms) : ""),
+          onPlay: playTrack(t.uri),
+        }));
+      }
+    }
+    if (res.playlists && res.playlists.length) {
+      any = true;
+      const h = document.createElement("div");
+      h.className = "search-section";
+      h.textContent = "Playlists";
+      box.appendChild(h);
+      for (const p of res.playlists) {
+        box.appendChild(buildRow({
+          imageUrl: p.image_url,
+          title: p.name,
+          sub: (p.tracks_total || 0) + " titres" + (p.owner ? " · " + p.owner : ""),
+          onPlay: playContext(p.uri),
+        }));
+      }
+    }
+    if (res.albums && res.albums.length) {
+      any = true;
+      const h = document.createElement("div");
+      h.className = "search-section";
+      h.textContent = "Albums";
+      box.appendChild(h);
+      for (const a of res.albums) {
+        box.appendChild(buildRow({
+          imageUrl: a.image_url,
+          title: a.name,
+          sub: a.artist || "",
+          onPlay: playContext(a.uri),
+        }));
+      }
+    }
+    if (!any) {
+      const empty = document.createElement("p");
+      empty.className = "empty-msg muted";
+      empty.textContent = "Aucun résultat pour cette recherche.";
+      box.appendChild(empty);
+    }
+    box.classList.remove("hidden");
+  } catch (e) {
+    console.error("search error", e);
+    box.textContent = "";
+    const err = document.createElement("p");
+    err.className = "err-msg";
+    err.textContent = "Recherche impossible : " + String(e);
+    box.appendChild(err);
+    box.classList.remove("hidden");
+  }
 }
 
 // ---------- Contrôles ----------
@@ -326,6 +470,19 @@ async function main() {
   $("fp-close").addEventListener("click", closeFullPlayer);
   $("full-player").addEventListener("click", (ev) => {
     if (ev.target === $("full-player")) closeFullPlayer();
+  });
+
+  $("search-input").addEventListener("input", (ev) => {
+    const q = ev.target.value;
+    $("search-clear").classList.toggle("hidden", !q);
+    if (searchDebounce) clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => runSearch(q), 350);
+  });
+  $("search-clear").addEventListener("click", () => {
+    $("search-input").value = "";
+    $("search-clear").classList.add("hidden");
+    $("search-results").classList.add("hidden");
+    $("search-results").textContent = "";
   });
 
   $("btn-playpause").addEventListener("click", togglePlayPause);

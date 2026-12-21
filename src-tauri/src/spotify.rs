@@ -322,7 +322,8 @@ pub async fn playback_action(client: &reqwest::Client, access_token: &str, actio
 /// Lance la lecture d'une playlist entière sur l'appareil actif.
 pub async fn play_context(client: &reqwest::Client, access_token: &str, context_uri: &str) -> Result<(), String> {
     // Validation stricte : seuls les URIs Spotify sont acceptés (anti-injection).
-    if !context_uri.starts_with("spotify:playlist:") || context_uri.len() > 128 {
+    let ok = context_uri.starts_with("spotify:playlist:") || context_uri.starts_with("spotify:album:");
+    if !ok || context_uri.len() > 128 {
         return Err("uri invalide".into());
     }
     let body = serde_json::json!({ "context_uri": context_uri });
@@ -337,6 +338,198 @@ pub async fn play_context(client: &reqwest::Client, access_token: &str, context_
         Ok(())
     } else if resp.status().as_u16() == 404 {
         Err("aucun appareil Spotify actif - ouvrez Spotify sur votre téléphone".into())
+    } else {
+        Err(format!("play error: HTTP {}", resp.status()))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Recherche et lecture de titres individuels
+// ---------------------------------------------------------------------------
+
+const SEARCH_URL: &str = "https://api.spotify.com/v1/search";
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct SearchResults {
+    pub tracks: Vec<SearchTrack>,
+    pub playlists: Vec<Playlist>,
+    pub albums: Vec<SearchAlbum>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct SearchTrack {
+    pub name: String,
+    pub artist: String,
+    pub uri: String,
+    pub image_url: Option<String>,
+    pub duration_ms: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct SearchAlbum {
+    pub name: String,
+    pub artist: String,
+    pub uri: String,
+    pub image_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchResponse {
+    tracks: Option<SearchTracks>,
+    playlists: Option<SearchPlaylists>,
+    albums: Option<SearchAlbums>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchTracks {
+    items: Option<Vec<SearchTrackEntity>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchTrackEntity {
+    name: Option<String>,
+    uri: Option<String>,
+    duration_ms: Option<u64>,
+    artists: Option<Vec<NamedEntity>>,
+    album: Option<AlbumEntity>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchPlaylists {
+    items: Option<Vec<Option<PlaylistEntity>>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchAlbums {
+    items: Option<Vec<SearchAlbumEntity>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchAlbumEntity {
+    name: Option<String>,
+    uri: Option<String>,
+    artists: Option<Vec<NamedEntity>>,
+    images: Option<Vec<ImageEntity>>,
+}
+
+fn valid_img(images: Option<Vec<ImageEntity>>) -> Option<String> {
+    images.and_then(|imgs| {
+        imgs.into_iter()
+            .filter_map(|i| i.url)
+            .find(|u| u.starts_with("https://") && u.len() <= 512)
+    })
+}
+
+fn join_artists(artists: Option<Vec<NamedEntity>>) -> String {
+    artists
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.name.clone())
+                .take(10)
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .unwrap_or_default()
+}
+
+pub async fn search(client: &reqwest::Client, access_token: &str, query: &str) -> Result<SearchResults, String> {
+    // Requête bornée pour éviter les abus
+    let q: String = query.chars().take(120).collect();
+    if q.trim().is_empty() {
+        return Ok(SearchResults::default());
+    }
+    let resp = client
+        .get(SEARCH_URL)
+        .bearer_auth(access_token)
+        .query(&[
+            ("q", q.as_str()),
+            ("type", "track,playlist,album"),
+            ("limit", "10"),
+            ("market", "from_token"),
+        ])
+        .send()
+        .await
+        .map_err(|e| format!("network: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("search error: HTTP {}", resp.status()));
+    }
+    let body: SearchResponse = resp.json().await.map_err(|e| format!("json: {e}"))?;
+    let mut out = SearchResults::default();
+
+    if let Some(t) = body.tracks.and_then(|x| x.items) {
+        for item in t.into_iter().take(10) {
+            let name = item.name.unwrap_or_default();
+            if name.len() > 500 {
+                continue;
+            }
+            out.tracks.push(SearchTrack {
+                name,
+                artist: join_artists(item.artists),
+                uri: item.uri.unwrap_or_default(),
+                duration_ms: item.duration_ms,
+                image_url: item.album.and_then(|a| valid_img(a.images)),
+            });
+        }
+    }
+    if let Some(p) = body.playlists.and_then(|x| x.items) {
+        for item in p.into_iter().flatten().take(10) {
+            let name = item.name.unwrap_or_default();
+            if name.len() > 500 {
+                continue;
+            }
+            out.playlists.push(Playlist {
+                id: item.id.unwrap_or_default(),
+                uri: item.uri.unwrap_or_default(),
+                name,
+                tracks_total: item.tracks.and_then(|t| t.total).unwrap_or(0),
+                owner: item.owner.and_then(|o| o.display_name).unwrap_or_default(),
+                image_url: valid_img(item.images),
+            });
+        }
+    }
+    if let Some(a) = body.albums.and_then(|x| x.items) {
+        for item in a.into_iter().take(10) {
+            let name = item.name.unwrap_or_default();
+            if name.len() > 500 {
+                continue;
+            }
+            out.albums.push(SearchAlbum {
+                name,
+                artist: join_artists(item.artists),
+                uri: item.uri.unwrap_or_default(),
+                image_url: valid_img(item.images),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Lance la lecture de titres précis (uris spotify:track:*).
+pub async fn play_uris(client: &reqwest::Client, access_token: &str, uris: &[String]) -> Result<(), String> {
+    // Validation stricte anti-injection : uniquement des URIs de titres Spotify
+    let clean: Vec<&str> = uris
+        .iter()
+        .filter(|u| u.starts_with("spotify:track:") && u.len() <= 128)
+        .take(50)
+        .map(|u| u.as_str())
+        .collect();
+    if clean.is_empty() {
+        return Err("aucun uri valide".into());
+    }
+    let body = serde_json::json!({ "uris": clean });
+    let resp = client
+        .put(format!("{}/play", PLAYER_BASE))
+        .bearer_auth(access_token)
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| format!("network: {e}"))?;
+    if resp.status().is_success() || resp.status().as_u16() == 204 {
+        Ok(())
+    } else if resp.status().as_u16() == 404 {
+        Err("aucun appareil Spotify actif - ouvrez Spotify sur votre téléphone".into())
+    } else if resp.status().as_u16() == 403 {
+        Err("lecture à la demande réservée aux comptes Spotify Premium".into())
     } else {
         Err(format!("play error: HTTP {}", resp.status()))
     }

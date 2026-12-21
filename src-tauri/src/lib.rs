@@ -297,6 +297,18 @@ async fn play_playlist(uri: String, app: AppHandle) -> Result<(), String> {
     spotify::play_context(&client, &token, &uri).await
 }
 
+#[tauri::command]
+async fn search(query: String, app: AppHandle) -> Result<spotify::SearchResults, String> {
+    let (client, token) = valid_token(&app).await.ok_or("non authentifié")?;
+    spotify::search(&client, &token, &query).await
+}
+
+#[tauri::command]
+async fn play_tracks(uris: Vec<String>, app: AppHandle) -> Result<(), String> {
+    let (client, token) = valid_token(&app).await.ok_or("non authentifié")?;
+    spotify::play_uris(&client, &token, &uris).await
+}
+
 // ---------------------------------------------------------------------------
 // Tâche de fond : polling + blocage des pubs
 // ---------------------------------------------------------------------------
@@ -434,7 +446,9 @@ pub fn run() {
             set_client_id,
             get_playlists,
             playback,
-            play_playlist
+            play_playlist,
+            search,
+            play_tracks
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

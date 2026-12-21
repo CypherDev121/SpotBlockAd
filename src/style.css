@@ -354,3 +354,75 @@ html, body {
 }
 .ctrl-btn .ic-play.hidden, .ctrl-btn .ic-pause.hidden { display: none; }
 .ctrl-btn.big svg { width: 50%; height: 50%; }
+
+/* ---------- Barre de recherche ---------- */
+.search-bar {
+  display: flex; align-items: center; gap: 8px;
+  border-radius: 999px; padding: 4px 14px;
+}
+.search-icon { width: 20px; height: 20px; color: var(--muted); flex-shrink: 0; }
+.search-bar input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 14px; padding: 9px 0;
+  min-width: 0;
+}
+.search-bar input::placeholder { color: var(--muted); }
+.search-bar input::-webkit-search-cancel-button { display: none; }
+.search-clear {
+  background: transparent; border: none; color: var(--muted);
+  font-size: 14px; cursor: pointer; padding: 4px 6px;
+}
+
+/* ---------- Résultats de recherche ---------- */
+#search-results {
+  flex: 1; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding-bottom: 90px;
+  scrollbar-width: none;
+}
+#search-results::-webkit-scrollbar { display: none; }
+.search-section {
+  font-size: 13px; font-weight: 700;
+  margin: 8px 4px 0; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.result-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--glass-soft);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px; padding: 8px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.result-row:active { transform: scale(0.98); background: rgba(255,255,255,0.09); }
+.r-art {
+  width: 48px; height: 48px; border-radius: 8px;
+  object-fit: cover; flex-shrink: 0; background: #1a1a24;
+}
+.r-art.placeholder {
+  display: grid; place-items: center;
+  font-size: 20px; color: var(--muted);
+  border: 1px solid var(--glass-border);
+}
+.r-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.r-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.r-play {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: transparent; color: var(--text);
+  cursor: pointer; flex-shrink: 0;
+  display: grid; place-items: center;
+}
+.r-play svg { width: 55%; height: 55%; }
+.err-box {
+  text-align: center; padding: 20px 12px;
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+}
+.err-msg { font-size: 12px; color: var(--danger); word-break: break-word; }
+.retry-btn {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-soft); color: var(--text);
+  border-radius: 999px; padding: 8px 18px;
+  font-size: 12px; cursor: pointer;
+}

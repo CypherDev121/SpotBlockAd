@@ -15,7 +15,7 @@
     <div class="hero glass">
       <div class="logo-big">S</div>
       <h1>SpotBlockAd</h1>
-      <p class="subtitle">by CypherDev &middot; v1.1.2</p>
+      <p class="subtitle">by CypherDev &middot; v1.2.0</p>
       <p class="muted">Votre musique Spotify, sans interruption publicitaire. Les pubs sont détectées et le son est coupé automatiquement.</p>
       <div id="clientid-box" class="clientid-box">
         <p class="muted small">Pour lier votre compte, collez votre <strong>Client ID</strong> Spotify :</p>
@@ -41,6 +41,12 @@
       <button id="btn-logout" class="icon-btn" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M17.7 6.3a8 8 0 1 1-11.4 0"/></svg></button>
     </header>
 
+    <div class="search-bar glass">
+      <svg viewBox="0 0 24 24" class="search-icon"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+      <input id="search-input" type="search" placeholder="Que voulez-vous faire jouer ?" autocomplete="off" spellcheck="false" />
+      <button id="search-clear" class="search-clear hidden">&#10005;</button>
+    </div>
+
     <div id="ad-banner" class="ad-banner hidden">
       <span class="ad-badge-inline">PUB</span>
       Publicité en cours — son coupé automatiquement
@@ -56,6 +62,8 @@
         <span class="slider"></span>
       </label>
     </div>
+
+    <div id="search-results" class="hidden"></div>
 
     <h2 class="section-title">Playlists</h2>
     <div id="playlist-list" class="playlist-list"></div>
